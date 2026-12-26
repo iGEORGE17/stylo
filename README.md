@@ -1,56 +1,80 @@
-# Welcome to your Expo app 👋
+# STUDIO
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Appointment booking for a single unisex salon. Customers book, look up and cancel appointments without an account; the salon admin signs in to manage bookings, services, opening hours and blocked times.
 
-## Get started
+The UI follows the Google Stitch project "STUDIO Salon Booking App" (`14838181630482622717`). See [docs/stitch-screen-inventory.md](docs/stitch-screen-inventory.md).
 
-1. Install dependencies
+## Stack
 
-   ```bash
-   npm install
-   ```
+Expo SDK 58 · React Native 0.88 · Expo Router · TypeScript · NativeWind 4 (Tailwind 3) · TanStack Query · Zustand · React Hook Form + Zod · Lucide · Supabase (Postgres)
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Getting started
 
 ```bash
-npm run reset-project
+npm install
+npm start          # then press i (iOS simulator) or a (Android emulator), or scan the QR code with Expo Go
+npm run ios        # same as above, opening iOS directly
+npm run android
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+The app runs in **mock mode** by default: no Supabase project, environment variables or network needed. Mock data lives in memory and resets when the app reloads.
 
-### Other setup steps
+| Mock mode | |
+| --- | --- |
+| Admin login | `admin@studiolagos.ng` / `studio-demo` (shown on the login screen in mock mode only) |
+| Booking lookup | Reference `ST-7KQ4MX`, phone `803 456 7890` |
+| Open the admin area | Long-press the STUDIO logo on the home screen, or open the `stylo://admin` deep link |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Scripts
 
-## Learn more
+| Command | |
+| --- | --- |
+| `npm start` | Start the dev server |
+| `npm run typecheck` | TypeScript |
+| `npm run lint` | ESLint (`expo lint`) |
+| `npm test` | Unit tests (slot generation, status rules, validation, formatting) |
+| `supabase/tests/booking-rules.sh` | Database tests; see the script header (needs a disposable local Postgres) |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Supabase
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. Create a Supabase project and run [`supabase/migrations/20261226000000_initial_schema.sql`](supabase/migrations/20261226000000_initial_schema.sql) (SQL editor or `supabase db push`).
+2. Create the admin user in **Authentication → Users**, then grant admin access:
 
-## Join the community
+   ```sql
+   insert into public.admin_profiles (user_id)
+   select id from auth.users where email = 'owner@example.com';
+   ```
 
-Join our community of developers creating universal apps.
+3. Copy `.env.example` to `.env.local` and set:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+   ```bash
+   EXPO_PUBLIC_DATA_SOURCE=supabase
+   EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable or anon key>
+   ```
+
+4. Restart the dev server. Settings → Account shows which data source is active.
+
+Only the public key goes in the app. Never put the service-role key in an `EXPO_PUBLIC_` variable. Admin sessions are stored with `expo-secure-store`.
+
+Before going live, add rate limiting in front of the public booking functions (`create_booking`, `find_booking`, `cancel_booking`), for example with an Edge Function or API gateway. The functions themselves do not limit how often one client can call them.
+
+## Project structure
+
+```text
+src/
+  app/                 Expo Router screens (customer at the root, admin under admin/)
+  components/          ui/ shared primitives · booking/ · admin/
+  constants/           design tokens (from Stitch), salon details
+  data/                repository interfaces · mock/ · supabase/
+  features/            per-feature logic: queries, schemas, availability rules, status rules
+  lib/                 dates and times, money, phone numbers, references, Supabase client
+  stores/              Zustand: in-progress booking, auth session
+supabase/
+  migrations/          schema, RLS and guest functions
+  tests/               database behaviour tests
+docs/                  screen inventory, architecture, testing checklist
+```
+
+More detail: [docs/architecture.md](docs/architecture.md) · [docs/testing-checklist.md](docs/testing-checklist.md)
+# stylo
