@@ -2,7 +2,7 @@ import { generateBookingReference, normalizeBookingReference } from './booking-r
 import { formatDuration } from './duration';
 import { formatNaira, parseNairaInput } from './money';
 import { formatPhone, normalizeNigerianPhone } from './phone';
-import { addDays, formatLongDate, formatRelativeTime, formatTime, salonNow } from './time';
+import { addDays, formatLongDate, formatRelativeTime, formatTime, formatWeekdayDate, salonNow } from './time';
 
 describe('booking references', () => {
   it('generates prefixed references from random bytes', () => {
@@ -59,6 +59,7 @@ describe('time', () => {
     expect(formatTime(780)).toBe('1:00 PM');
     expect(formatTime(0)).toBe('12:00 AM');
     expect(formatLongDate('2027-01-06')).toBe('Wednesday, 6 January 2027');
+    expect(formatWeekdayDate('2027-01-06')).toBe('Wednesday, 6 Jan');
     expect(formatDuration(120)).toBe('2 hrs');
     expect(formatDuration(90)).toBe('90 mins');
   });

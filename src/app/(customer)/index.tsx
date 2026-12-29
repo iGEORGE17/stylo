@@ -11,12 +11,15 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Footer, Screen } from '@/components/ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
-import { BOOKING_WINDOW_DAYS, SALON } from '@/constants/salon';
+import { BOOKING_WINDOW_DAYS, MAX_SERVICES_PER_BOOKING, SALON } from '@/constants/salon';
 import { colors } from '@/constants/theme';
 import { useAvailability } from '@/features/availability/queries';
 import { useUnreadNotificationCount } from '@/features/notifications/queries';
 import { summarizeOpenDays } from '@/features/availability/slots';
+import { summarizeSelection } from '@/features/bookings/selection';
 import { useServices } from '@/features/services/queries';
+import { formatDuration } from '@/lib/duration';
+import { formatNaira } from '@/lib/money';
 import { addDays, salonNow } from '@/lib/time';
 import { useAuthStore } from '@/stores/auth-store';
 import { useBookingStore } from '@/stores/booking-store';
@@ -28,8 +31,10 @@ export default function HomeScreen() {
   const services = useServices();
   const today = salonNow().date;
   const availability = useAvailability(today, addDays(today, BOOKING_WINDOW_DAYS - 1));
-  const selectedServiceId = useBookingStore((state) => state.serviceId);
-  const selectService = useBookingStore((state) => state.selectService);
+  const selectedIds = useBookingStore((state) => state.serviceIds);
+  const toggleService = useBookingStore((state) => state.toggleService);
+  const selection = services.data ? summarizeSelection(selectedIds, services.data) : null;
+  const atLimit = selectedIds.length >= MAX_SERVICES_PER_BOOKING;
   const openDays = availability.data ? summarizeOpenDays(availability.data.workingDays) : null;
   const signedIn = useAuthStore((state) => state.session !== null);
   const showWelcome = useAuthStore((state) => state.welcomeDone === false && state.session === null);
@@ -54,18 +59,21 @@ export default function HomeScreen() {
     router.navigate('/book/schedule');
   }, [signedIn, resumeAfterSignIn, setResumeAfterSignIn, router]);
 
-  const startBooking = (serviceId: string) => {
-    selectService(serviceId);
-    goToSchedule();
+  const onServicePress = (serviceId: string) => {
+    if (!selectedIds.includes(serviceId) && atLimit) {
+      AccessibilityInfo.announceForAccessibility(`You can choose up to ${MAX_SERVICES_PER_BOOKING} services.`);
+      return;
+    }
+    toggleService(serviceId);
   };
 
   const onBookPress = () => {
-    if (selectedServiceId && services.data?.some((service) => service.id === selectedServiceId)) {
+    if (selection) {
       goToSchedule();
       return;
     }
     scrollRef.current?.scrollTo({ y: servicesY.current, animated: true });
-    AccessibilityInfo.announceForAccessibility('Choose a service to book.');
+    AccessibilityInfo.announceForAccessibility('Choose one or more services to book.');
   };
 
   // First launch: the Stitch flow goes Splash → Login, with "Continue as guest".
@@ -116,7 +124,17 @@ export default function HomeScreen() {
       }
       footer={
         <Footer gap="md">
-          <Button label="Book an appointment" onPress={onBookPress} />
+          {selection && (
+            <View className="w-full flex-row items-center justify-between gap-sm" accessibilityLiveRegion="polite">
+              <AppText variant="body-sm" tone="secondary" tabular>
+                {`${selection.services.length === 1 ? '1 service' : `${selection.services.length} services`} · ${formatDuration(selection.durationMinutes)}${atLimit ? ' · the most per visit' : ''}`}
+              </AppText>
+              <AppText variant="title-md" tabular>
+                {formatNaira(selection.priceKobo)}
+              </AppText>
+            </View>
+          )}
+          <Button label={selection ? 'Choose a time' : 'Book an appointment'} onPress={onBookPress} />
           {/* Signed-in customers have the Bookings tab instead. */}
           {!signedIn && (
             <Pressable
@@ -162,6 +180,11 @@ export default function HomeScreen() {
           </AppText>
           {openDays && <Badge label={openDays} tone="success" />}
         </View>
+        {services.data && services.data.length > 1 && (
+          <AppText variant="body-sm" tone="secondary" className="-mt-xs">
+            {`Choose one or more, up to ${MAX_SERVICES_PER_BOOKING}. They're done one after another.`}
+          </AppText>
+        )}
         {services.isPending ? (
           <LoadingState />
         ) : services.isError ? (
@@ -175,7 +198,12 @@ export default function HomeScreen() {
         ) : (
           <View className="gap-sm">
             {services.data.map((service) => (
-              <ServiceCard key={service.id} service={service} onPress={() => startBooking(service.id)} />
+              <ServiceCard
+                key={service.id}
+                service={service}
+                selected={selectedIds.includes(service.id)}
+                onPress={() => onServicePress(service.id)}
+              />
             ))}
           </View>
         )}

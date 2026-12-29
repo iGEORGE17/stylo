@@ -12,6 +12,7 @@ export default function AdminLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Protected guard={signedIn} redirectTo="login">
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="appointments/index" />
         <Stack.Screen name="appointments/[id]" />
         <Stack.Screen name="services/[id]" />
         <Stack.Screen name="blocked" />

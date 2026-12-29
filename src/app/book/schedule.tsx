@@ -3,7 +3,7 @@ import { RefreshControl, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 
 import { DateStrip } from '@/components/booking/date-strip';
-import { SelectedServiceCard } from '@/components/booking/service-card';
+import { SelectedServicesCard } from '@/components/booking/service-card';
 import { TimeSlotGrid } from '@/components/booking/time-slot-grid';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,7 @@ import { BOOKING_WINDOW_DAYS } from '@/constants/salon';
 import { colors } from '@/constants/theme';
 import { useAvailability } from '@/features/availability/queries';
 import { generateTimeSlots, isDayClosed, summarizeOpenDays } from '@/features/availability/slots';
+import { summarizeSelection } from '@/features/bookings/selection';
 import { useServices } from '@/features/services/queries';
 import { addDays, dateRange, formatMonthYear, salonNow } from '@/lib/time';
 import { useBookingStore } from '@/stores/booking-store';
@@ -24,13 +25,13 @@ export default function ScheduleScreen() {
   const now = salonNow();
   const lastDay = addDays(now.date, BOOKING_WINDOW_DAYS - 1);
   const availability = useAvailability(now.date, lastDay);
-  const { serviceId, date: storedDate, startMinutes: storedTime, selectDate, selectTime } = useBookingStore();
+  const { serviceIds, date: storedDate, startMinutes: storedTime, selectDate, selectTime } = useBookingStore();
 
-  const service = services.data?.find((candidate) => candidate.id === serviceId);
-  if (!serviceId || (services.isSuccess && !service)) return <Redirect href="/" />;
+  const selection = services.data ? summarizeSelection(serviceIds, services.data) : null;
+  if (serviceIds.length === 0 || (services.isSuccess && !selection)) return <Redirect href="/" />;
 
   const header = <ScreenHeader right={<Badge label="Step 1 of 2" tone="outline" />} />;
-  if (!service || availability.isPending) {
+  if (!selection || availability.isPending) {
     return (
       <Screen header={header}>
         <LoadingState />
@@ -49,7 +50,7 @@ export default function ScheduleScreen() {
   const dates = dateRange(now.date, BOOKING_WINDOW_DAYS);
   const closed = (date: string) => isDayClosed(date, workingDays, busy);
   const slotsFor = (date: string) =>
-    generateTimeSlots({ date, durationMinutes: service.durationMinutes, workingDays, busy, now });
+    generateTimeSlots({ date, durationMinutes: selection.durationMinutes, workingDays, busy, now });
   const date =
     storedDate && dates.includes(storedDate) && !closed(storedDate)
       ? storedDate
@@ -87,7 +88,7 @@ export default function ScheduleScreen() {
       }
     >
       <PageTitle title="Pick a time." subtitle="Choose when you'd like to visit." />
-      <SelectedServiceCard service={service} />
+      <SelectedServicesCard selection={selection} />
 
       <View className="gap-sm">
         <View className="flex-row items-center justify-between">

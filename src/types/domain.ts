@@ -26,9 +26,11 @@ export type ServiceInput = Omit<Service, 'id'>;
 export interface Appointment {
   id: string;
   reference: string;
-  serviceId: string;
+  /** The booked services in the order chosen; they run back to back from `startMinutes`. */
+  serviceIds: string[];
+  /** Every booked service's name, e.g. "Haircut + Beard grooming". */
   serviceName: string;
-  /** Price captured when the booking was made. */
+  /** Total price captured when the booking was made. */
   priceKobo: number;
   customerName: string;
   /** E.164, e.g. +2348034567890. */
@@ -51,7 +53,8 @@ export type GuestAppointment = Pick<
 export type BookingReceipt = GuestAppointment;
 
 export interface BookingRequest {
-  serviceId: string;
+  /** One to `MAX_SERVICES_PER_BOOKING` different services, in the order they will be done. */
+  serviceIds: string[];
   date: DateKey;
   startMinutes: Minutes;
   customerName: string;

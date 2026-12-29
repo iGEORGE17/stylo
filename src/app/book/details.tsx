@@ -16,6 +16,7 @@ import { SALON } from '@/constants/salon';
 import { getErrorMessage, isAppError } from '@/data/errors';
 import { useCreateBooking } from '@/features/bookings/queries';
 import { customerDetailsSchema, NOTES_MAX_LENGTH, type CustomerDetails } from '@/features/bookings/schema';
+import { summarizeSelection } from '@/features/bookings/selection';
 import { useServices } from '@/features/services/queries';
 import { formatDuration } from '@/lib/duration';
 import { formatNaira } from '@/lib/money';
@@ -52,12 +53,14 @@ export default function DetailsScreen() {
     [subscribe, updateCustomer],
   );
 
-  const service = services.data?.find((candidate) => candidate.id === booking.serviceId);
+  const selection = services.data ? summarizeSelection(booking.serviceIds, services.data) : null;
   const { date, startMinutes } = booking;
-  if (!booking.serviceId || date === null || startMinutes === null) return <Redirect href="/book/schedule" />;
+  if (booking.serviceIds.length === 0 || date === null || startMinutes === null) {
+    return <Redirect href="/book/schedule" />;
+  }
 
   const header = <ScreenHeader right={<Badge label="Step 2 of 2" tone="outline" />} />;
-  if (!service) {
+  if (!selection) {
     return (
       <Screen header={header}>
         <LoadingState />
@@ -68,7 +71,7 @@ export default function DetailsScreen() {
   const submit = async (values: CustomerDetails) => {
     try {
       const receipt = await createBooking.mutateAsync({
-        serviceId: service.id,
+        serviceIds: selection.services.map((service) => service.id),
         date,
         startMinutes,
         customerName: values.customerName.trim(),
@@ -160,8 +163,8 @@ export default function DetailsScreen() {
 
       <Card className="gap-sm">
         <DetailRow
-          label="Service"
-          value={`${service.name} (${formatDuration(service.durationMinutes)})`}
+          label={selection.services.length === 1 ? 'Service' : 'Services'}
+          value={`${selection.name} (${formatDuration(selection.durationMinutes)})`}
           labelVariant="body-sm"
         />
         <DetailRow
@@ -174,7 +177,7 @@ export default function DetailsScreen() {
         <View className="mt-xs flex-row items-center justify-between border-t border-border pt-sm">
           <AppText variant="title-md">Total</AppText>
           <AppText variant="headline-md" tabular>
-            {formatNaira(service.priceKobo)}
+            {formatNaira(selection.priceKobo)}
           </AppText>
         </View>
       </Card>

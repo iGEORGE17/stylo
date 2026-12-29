@@ -51,9 +51,12 @@ Checked in the web build in mock mode (headless Chrome, 390 × 844), plus databa
 | Wrong password shows an inline error; correct login returns to Home | ✓ |
 | Sign-up validation, account creation, empty "My bookings" | ✓ |
 | My bookings: upcoming and past split; new booking appears after booking | ✓ |
+| Several services in one booking: Home selection with count, length and total; Pick a time lists each service with the total; times fit the combined length; details, receipt and admin list show "Haircut + Beard grooming" | ✓ |
+| Database: several services back to back, order kept, each service recorded with its price, combined time held and checked against closing, duplicates, empty, more than four and inactive services refused, existing bookings backfilled (88 checks in total) | ✓ |
 | Signed-in customer tabs (Home, Bookings, Settings); guests see Home without a tab bar | ✓ |
 | Home bell shows an unread dot; Notifications lists updates and clears the dot | ✓ |
 | Settings shows account and salon details; Log out returns to the guest Home | ✓ |
+| Admin Bookings tab (Stitch "Admin Dashboard — Blended"): open/closed pill and hours, today's counts, next arrival, action pills, Up next Confirm → Mark completed (moves to Completed today), lineup, View all and status cards open the filtered list | ✓ |
 | Admin signing in on the customer Login, or opening the app already signed in, lands on the admin tabs; admin Log out returns to the customer side | ✓ |
 | Booking details prefilled from the account (name, phone) | ✓ |
 | Apple sign-in (mock demo account) | ✓ The real Apple and Google flows are ○ untested; they need provider credentials in Supabase. |

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { MAX_SERVICES_PER_BOOKING } from '@/constants/salon';
 import { normalizeBookingReference } from '@/lib/booking-reference';
 import { normalizeNigerianPhone } from '@/lib/phone';
 import { isDateKey, MINUTES_PER_DAY } from '@/lib/time';
@@ -26,7 +27,11 @@ export type CustomerDetails = z.infer<typeof customerDetailsSchema>;
 
 /** The full request, validated again before it is sent. */
 export const bookingRequestSchema = customerDetailsSchema.extend({
-  serviceId: z.string().min(1, 'Choose a service.'),
+  serviceIds: z
+    .array(z.string().min(1))
+    .min(1, 'Choose a service.')
+    .max(MAX_SERVICES_PER_BOOKING, `Choose up to ${MAX_SERVICES_PER_BOOKING} services.`)
+    .refine((ids) => new Set(ids).size === ids.length, 'Choose each service once.'),
   date: z.string().refine(isDateKey, 'Choose a date.'),
   startMinutes: z.number().int().min(0).max(MINUTES_PER_DAY - 1),
 });

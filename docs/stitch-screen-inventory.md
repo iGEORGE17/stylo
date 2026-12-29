@@ -18,7 +18,9 @@ On 2026-12-28 the designs were rebranded from STUDIO to **Stylo** (wordmark STYL
 | 4. Booking Successful | Superseded (identical layout) | — |
 | 5. Find My Appointment | Final; its status switcher is a prototype control and is not built | `/find-appointment` |
 | 6. Admin Login | Final | `/admin/login` |
-| 7. Appointments Dashboard | Final | `/admin` (Bookings tab) |
+| Admin Dashboard — Blended | **Final** (added 2026-12-29) | `/admin` (Bookings tab): today at a glance |
+| Admin Dashboard, Admin Dashboard — Studio Pulse | Alternatives to the Blended screen; not built | — |
+| 7. Appointments Dashboard | Final | `/admin/appointments`: every booking for a day, opened from "View all", "See all" and the status cards on the Bookings tab |
 | 8. Appointment Details | Final | `/admin/appointments/[id]` |
 | 9. Service Management | Final | `/admin/services` (Services tab) |
 | 10. Add / Edit Service | Final | `/admin/services/[id]` (`new` to add) |
@@ -45,6 +47,7 @@ These are minimal additions for states or flows the designs do not cover.
 
 | Addition | Why |
 | --- | --- |
+| Bookings tab extras | The status cards open the list filtered to that status; "Next arrival" opens that appointment. Up next's primary button is Confirm for a pending booking and "Mark completed" for a confirmed one. A "Completed today" section (not in the design) sits above "Cancelled today"; both are hidden when empty. |
 | Admin **Settings** tab screen | The tab bar includes Settings, but no screen was designed. It uses the existing card, row and button patterns: salon details, a link to blocked times, account details and log out. |
 | Admin entry: a dashboard button on Home (admin accounts only), admins sent to the dashboard after signing in, plus long-press on the logo or `stylo://admin` | There is no visible admin entry in the customer design. |
 | Splash artwork as an image | The brand block was rendered from the Stitch HTML to `assets/images/splash/brand.png` (3×) so the native splash and the in-app splash are identical. Expo Go shows the app icon instead of the native splash, so the in-app one is what you see there. |

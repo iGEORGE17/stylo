@@ -3,7 +3,7 @@
 # Run against a disposable local database ONLY — it inserts test data:
 #   createdb studio_test
 #   psql -d studio_test -f supabase/tests/local-auth-stub.sql   # stand-in for Supabase's auth schema/roles
-#   psql -d studio_test -f supabase/migrations/20261226000000_initial_schema.sql
+#   for f in supabase/migrations/*.sql; do psql -d studio_test -f "$f"; done
 #   DATABASE_URL=postgres://localhost/studio_test supabase/tests/booking-rules.sh
 set -u
 : "${DATABASE_URL:?Set DATABASE_URL to a disposable test database}"
@@ -31,7 +31,7 @@ PAST=$($PSQL -c "select (now() at time zone 'Africa/Lagos')::date - 1")
 $PSQL -c "insert into public.blocked_slots (date, start_time, end_time, reason) values ('$WED','13:00','14:00','Studio break')"
 H=11111111-1111-1111-1111-111111111111; B=22222222-2222-2222-2222-222222222222; W=33333333-3333-3333-3333-333333333333
 # Booking requires a signed-in customer.
-book() { echo "set role authenticated; set request.jwt.claim.sub = '$BOOKER'; select booking_reference, status from public.create_booking('$1','$2','$3','Chinedu Okafor','$4',null);"; }
+book() { echo "set role authenticated; set request.jwt.claim.sub = '$BOOKER'; select booking_reference, status from public.create_booking(array['$1']::uuid[],'$2','$3','Chinedu Okafor','$4',null);"; }
 
 echo "--- guest bookings (wed=$WED) ---"
 check "books a free slot as pending with a random reference" "|pending" "$(book $H $WED 10:00 +2348034567890)"
@@ -48,9 +48,9 @@ check "accepts the last slot before closing" "|pending" "$(book $H $WED 18:30 +2
 check "rejects a blocked period" "SLOT_UNAVAILABLE" "$(book $H $WED 13:30 +2348091112222)"
 check "rejects an inactive service" "NOT_FOUND" "$(book $W $WED 15:00 +2348091112222)"
 check "rejects an invalid phone" "VALIDATION" "$(book $H $WED 15:00 08034567890)"
-check "rejects a too-short name" "VALIDATION" "set role authenticated; set request.jwt.claim.sub = '$BOOKER'; select * from public.create_booking('$H','$WED','15:00','A','+2348034567890',null);"
-check "guests cannot book through the API" "permission denied" "set role anon; select * from public.create_booking('$H','$WED','15:00','Chinedu Okafor','+2348034567890',null);"
-check "a request with no account is refused" "NOT_SIGNED_IN" "set role authenticated; select * from public.create_booking('$H','$WED','15:00','Chinedu Okafor','+2348034567890',null);"
+check "rejects a too-short name" "VALIDATION" "set role authenticated; set request.jwt.claim.sub = '$BOOKER'; select * from public.create_booking(array['$H']::uuid[],'$WED','15:00','A','+2348034567890',null);"
+check "guests cannot book through the API" "permission denied" "set role anon; select * from public.create_booking(array['$H']::uuid[],'$WED','15:00','Chinedu Okafor','+2348034567890',null);"
+check "a request with no account is refused" "NOT_SIGNED_IN" "set role authenticated; select * from public.create_booking(array['$H']::uuid[],'$WED','15:00','Chinedu Okafor','+2348034567890',null);"
 
 echo "--- guest data access ---"
 check "anon cannot read appointments" "permission denied" "set role anon; select count(*) from public.appointments;"
@@ -101,11 +101,11 @@ check "customer reads own profile only" "1" "$AS_AMAKA select count(*) from publ
 check "customer updates own phone" "+2348059998888" "$AS_KEMI update public.customer_profiles set phone='+2348059998888' where user_id='$KEMI' returning phone;"
 check "customer cannot move a profile" "permission denied" "$AS_KEMI update public.customer_profiles set user_id='$AMAKA';"
 check "guest cannot read profiles" "permission denied" "set role anon; select count(*) from public.customer_profiles;"
-check "signed-in booking is linked to the account" "|pending" "$AS_AMAKA select booking_reference, status from public.create_booking('$H','$WED','11:00','Amaka Nwosu','+2348051234567',null);"
+check "signed-in booking is linked to the account" "|pending" "$AS_AMAKA select booking_reference, status from public.create_booking(array['$H']::uuid[],'$WED','11:00','Amaka Nwosu','+2348051234567',null);"
 check "linked booking has customer_id" "$AMAKA" "select customer_id from public.appointments where start_time='11:00' and appointment_date='$WED';"
 check "every booking belongs to an account" "0" "select count(*) from public.appointments where customer_id is null;"
 $PSQL -c "update public.customer_profiles set phone=null where user_id='$KEMI'"
-check "booking fills a blank profile phone" "+2348077776666" "$AS_KEMI select 1 from public.create_booking('$H','$WED','11:30','Kemi Bakare','+2348077776666',null); select phone from public.customer_profiles where user_id='$KEMI';"
+check "booking fills a blank profile phone" "+2348077776666" "$AS_KEMI select 1 from public.create_booking(array['$H']::uuid[],'$WED','11:30','Kemi Bakare','+2348077776666',null); select phone from public.customer_profiles where user_id='$KEMI';"
 check "customer lists own bookings" "Haircut|300000|$WED|11:00:00|11:30:00|pending" "$AS_AMAKA select service_name, price_kobo, appointment_date, start_time, end_time, status from public.list_my_bookings();"
 check "customer does not see others' bookings" "1" "$AS_KEMI select count(*) from public.list_my_bookings();"
 check "guest cannot list bookings" "permission denied" "set role anon; select * from public.list_my_bookings();"
@@ -123,6 +123,31 @@ check "owner cannot cancel twice" "NOT_CANCELLABLE" "$AS_AMAKA select * from pub
 check "cancelling your own booking sends no notification" "booked,confirmed" "$AS_AMAKA select string_agg(kind, ',' order by created_at) from public.list_my_notifications();"
 check "customer account is not an admin" "0" "$AS_AMAKA select count(*) from public.appointments;"
 check "customer cannot change services" "row-level security" "$AS_AMAKA insert into public.services (name, price_kobo, duration_minutes) values ('X',100,30);"
+
+echo "--- several services in one booking ---"
+THU=$($PSQL -c "select date '$WED' + 1")
+multi() { echo "set role authenticated; set request.jwt.claim.sub = '$BOOKER'; select booking_reference, service_name, price_kobo, start_time, end_time from public.create_booking(array[$1]::uuid[],'$2','$3','Chinedu Okafor','+2348034567890',null);"; }
+check "books two services back to back" "|Haircut + Hair braiding|1100000|10:00:00|12:30:00" "$(multi "'$H','$B'" $THU 10:00)"
+MREF=$($PSQL -c "select booking_reference from public.appointments where appointment_date='$THU' and start_time='10:00'")
+check "keeps the order the customer chose" "|Hair braiding + Haircut|1100000|14:00:00|16:30:00" "$(multi "'$B','$H'" $THU 14:00)"
+check "records each service with its price and length" "1|Haircut|300000|30,2|Hair braiding|800000|120" "select string_agg(x.position || '|' || s.name || '|' || x.price_kobo || '|' || x.duration_minutes, ',' order by x.position) from public.appointment_services x join public.services s on s.id = x.service_id join public.appointments a on a.id = x.appointment_id where a.booking_reference='$MREF';"
+check "the combined time is held" "SLOT_UNAVAILABLE" "$(multi "'$H'" $THU 12:00)"
+check "the next booking can start when they finish" "|Haircut|300000|12:30:00|13:00:00" "$(multi "'$H'" $THU 12:30)"
+check "the combined time cannot run past closing" "SLOT_UNAVAILABLE" "$(multi "'$H','$B'" $THU 17:00)"
+check "the same service twice is refused" "VALIDATION" "$(multi "'$H','$H'" $THU 17:00)"
+check "no services is refused" "VALIDATION" "set role authenticated; set request.jwt.claim.sub = '$BOOKER'; select * from public.create_booking(array[]::uuid[],'$THU','17:00','Chinedu Okafor','+2348034567890',null);"
+check "at most four services" "VALIDATION" "$(multi "'$H','$B','$W',gen_random_uuid(),gen_random_uuid()" $THU 17:00)"
+check "an inactive service in the list is refused" "NOT_FOUND" "$(multi "'$H','$W'" $THU 17:00)"
+check "lookup shows every service and the total" "Haircut + Hair braiding|1100000" "set role anon; select service_name, price_kobo from public.find_booking('$MREF','+2348034567890');"
+check "admin reads the booked services" "2" "$AS_ADMIN select count(*) from public.appointment_services x join public.appointments a on a.id = x.appointment_id where a.booking_reference='$MREF';"
+check "non-admin cannot read booked services" "0" "$AS_OTHER select count(*) from public.appointment_services;"
+check "guests cannot read booked services" "permission denied" "set role anon; select count(*) from public.appointment_services;"
+check "one-service bookings are recorded too" "0" "select count(*) from public.appointments a where not exists (select 1 from public.appointment_services x where x.appointment_id = a.id);"
+G=44444444-4444-4444-4444-444444444444
+$PSQL -c "insert into public.services (id, name, price_kobo, duration_minutes, icon, is_active) values ('$G','Beard grooming',150000,20,'beard',true)"
+check "a third service fits after the others" "|Haircut + Beard grooming|450000|16:30:00|17:20:00" "$(multi "'$H','$G'" $THU 16:30)"
+check "a service booked second cannot be deleted" "violates foreign key" "$AS_ADMIN delete from public.services where id='$G';"
+check "the names helper is not callable directly" "permission denied" "$AS_OTHER select public.booked_service_names(gen_random_uuid());"
 
 echo "--- concurrency: 12 simultaneous bookings for one slot ---"
 for i in $(seq 1 12); do

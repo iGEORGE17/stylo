@@ -1,3 +1,4 @@
+import { joinServiceNames } from '@/features/bookings/selection';
 import { addDays } from '@/lib/time';
 import type {
   Appointment,
@@ -122,7 +123,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
   {
     id: 'apt-1',
     reference: 'ST-H3RP8C',
-    serviceId: 'svc-haircut',
+    serviceIds: ['svc-haircut'],
     customerName: 'Chinedu Okafor',
     customerPhone: '+2348034567890',
     dayOffset: 0,
@@ -134,7 +135,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
     id: 'apt-2',
     reference: 'ST-N6WB2T',
     customerId: AMAKA_ID,
-    serviceId: 'svc-braiding',
+    serviceIds: ['svc-braiding'],
     customerName: 'Amaka Nwosu',
     customerPhone: '+2348051234567',
     dayOffset: 0,
@@ -145,7 +146,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
   {
     id: 'apt-3',
     reference: 'ST-Q9ZK4D',
-    serviceId: 'svc-haircut-beard',
+    serviceIds: ['svc-haircut-beard'],
     customerName: 'Tunde Adebayo',
     customerPhone: '+2348092345678',
     dayOffset: 0,
@@ -156,7 +157,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
   {
     id: 'apt-4',
     reference: 'ST-F2JM7V',
-    serviceId: 'svc-wig',
+    serviceIds: ['svc-wig'],
     customerName: 'Zainab Bello',
     customerPhone: '+2347061234567',
     dayOffset: 0,
@@ -167,7 +168,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
   {
     id: 'apt-5',
     reference: 'ST-C8XR3L',
-    serviceId: 'svc-beard',
+    serviceIds: ['svc-beard'],
     customerName: 'Damilola Adeyemi',
     customerPhone: '+2349031234567',
     dayOffset: 0,
@@ -178,7 +179,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
   {
     id: 'apt-6',
     reference: 'ST-W4KP9S',
-    serviceId: 'svc-wash',
+    serviceIds: ['svc-wash', 'svc-haircut'],
     customerName: 'Ngozi Umeh',
     customerPhone: '+2348122345678',
     dayOffset: 1,
@@ -189,7 +190,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
   {
     id: 'apt-7',
     reference: MOCK_LOOKUP.reference,
-    serviceId: 'svc-haircut',
+    serviceIds: ['svc-haircut'],
     customerName: 'Chinedu Okafor',
     customerPhone: '+2348034567890',
     dayOffset: 2,
@@ -200,7 +201,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
   {
     id: 'apt-8',
     reference: 'ST-Y7HD5G',
-    serviceId: 'svc-braiding',
+    serviceIds: ['svc-braiding'],
     customerName: 'Funke Akindele',
     customerPhone: '+2348163456789',
     dayOffset: 2,
@@ -212,7 +213,7 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
     id: 'apt-9',
     reference: 'ST-P3MV8R',
     customerId: AMAKA_ID,
-    serviceId: 'svc-wash',
+    serviceIds: ['svc-wash'],
     customerName: 'Amaka Nwosu',
     customerPhone: '+2348051234567',
     dayOffset: 5,
@@ -228,14 +229,14 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 export function createSeed(today: DateKey): MockDatabase {
   const byId = new Map(services.map((service) => [service.id, service]));
   const appointments = seedAppointments.map(({ dayOffset, customerId, ...appointment }) => {
-    const service = byId.get(appointment.serviceId)!;
+    const booked = appointment.serviceIds.map((id) => byId.get(id)!);
     return {
       ...appointment,
       customerId: customerId ?? null,
       date: addDays(today, dayOffset),
-      serviceName: service.name,
-      priceKobo: service.priceKobo,
-      endMinutes: appointment.startMinutes + service.durationMinutes,
+      serviceName: joinServiceNames(booked.map((service) => service.name)),
+      priceKobo: booked.reduce((total, service) => total + service.priceKobo, 0),
+      endMinutes: appointment.startMinutes + booked.reduce((total, service) => total + service.durationMinutes, 0),
     };
   });
 

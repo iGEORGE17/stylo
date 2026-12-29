@@ -94,6 +94,12 @@ export function formatLongDate(key: DateKey): string {
   return `${DAY_NAMES[date.getUTCDay()]}, ${date.getUTCDate()} ${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
+/** "Wednesday, 6 Jan" */
+export function formatWeekdayDate(key: DateKey): string {
+  const date = toUtcDate(key);
+  return `${DAY_NAMES[date.getUTCDay()]}, ${date.getUTCDate()} ${MONTH_NAMES[date.getUTCMonth()].slice(0, 3)}`;
+}
+
 /** "Thu, 7 Jan" */
 export function formatShortDate(key: DateKey): string {
   const date = toUtcDate(key);

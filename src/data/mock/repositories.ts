@@ -5,6 +5,7 @@ import type { Repositories } from '@/data/repositories';
 import { canGuestCancel, canTransition, isActiveStatus } from '@/features/appointments/status';
 import { checkSlot } from '@/features/availability/slots';
 import { bookingRequestSchema } from '@/features/bookings/schema';
+import { summarizeSelection } from '@/features/bookings/selection';
 import { generateBookingReference, normalizeBookingReference } from '@/lib/booking-reference';
 import { normalizeNigerianPhone } from '@/lib/phone';
 import { salonNow } from '@/lib/time';
@@ -122,7 +123,7 @@ export function createMockRepositories(): Repositories {
       async deleteService(id) {
         await delay();
         requireAdmin();
-        if (db.appointments.some((appointment) => appointment.serviceId === id)) {
+        if (db.appointments.some((appointment) => appointment.serviceIds.includes(id))) {
           throw new AppError('SERVICE_IN_USE');
         }
         db.services = db.services.filter((service) => service.id !== id);
@@ -136,13 +137,14 @@ export function createMockRepositories(): Repositories {
         if (!session) throw new AppError('NOT_SIGNED_IN');
         const parsed = bookingRequestSchema.safeParse({ ...request, notes: request.notes ?? '' });
         if (!parsed.success) throw new AppError('VALIDATION');
-        const service = db.services.find((candidate) => candidate.id === request.serviceId && candidate.isActive);
-        if (!service) throw new AppError('NOT_FOUND', 'This service is no longer available.');
+        // Same as the database: every service must still be offered; they run back to back.
+        const selection = summarizeSelection(request.serviceIds, db.services);
+        if (!selection) throw new AppError('NOT_FOUND', 'A chosen service is no longer available.');
 
         const rejection = checkSlot({
           date: request.date,
           startMinutes: request.startMinutes,
-          durationMinutes: service.durationMinutes,
+          durationMinutes: selection.durationMinutes,
           workingDays: db.workingDays,
           busy: busyIntervals(request.date, request.date),
           now: salonNow(),
@@ -157,14 +159,14 @@ export function createMockRepositories(): Repositories {
         const appointment: Appointment = {
           id: Crypto.randomUUID(),
           reference,
-          serviceId: service.id,
-          serviceName: service.name,
-          priceKobo: service.priceKobo,
+          serviceIds: [...request.serviceIds],
+          serviceName: selection.name,
+          priceKobo: selection.priceKobo,
           customerName: parsed.data.customerName,
           customerPhone: normalizeNigerianPhone(parsed.data.customerPhone)!,
           date: request.date,
           startMinutes: request.startMinutes,
-          endMinutes: request.startMinutes + service.durationMinutes,
+          endMinutes: request.startMinutes + selection.durationMinutes,
           status: 'pending',
           notes: parsed.data.notes || null,
           customerId: session?.userId ?? null,

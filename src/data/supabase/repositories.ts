@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { AppError, type AppErrorCode } from '@/data/errors';
 import type { Repositories } from '@/data/repositories';
+import { joinServiceNames } from '@/features/bookings/selection';
 import { parseAuthLink } from '@/lib/auth-links';
 import { normalizeBookingReference } from '@/lib/booking-reference';
 import { normalizeNigerianPhone } from '@/lib/phone';
@@ -48,7 +49,9 @@ interface AppointmentRow {
   status: AppointmentStatus;
   notes: string | null;
   customer_id: string | null;
+  /** The first service; kept for bookings made before several services were allowed. */
   services: { name: string } | null;
+  appointment_services: { position: number; service_id: string; services: { name: string } | null }[] | null;
 }
 
 interface NotificationRow {
@@ -134,7 +137,7 @@ async function run<T>(request: PromiseLike<{ data: T | null; error: PostgrestErr
 
 const SERVICE_COLUMNS = 'id, name, description, price_kobo, duration_minutes, icon, is_active';
 const APPOINTMENT_COLUMNS =
-  'id, booking_reference, service_id, price_kobo, customer_name, customer_phone, appointment_date, start_time, end_time, status, notes, customer_id, services(name)';
+  'id, booking_reference, service_id, price_kobo, customer_name, customer_phone, appointment_date, start_time, end_time, status, notes, customer_id, services(name), appointment_services(position, service_id, services(name))';
 
 const toService = (row: ServiceRow): Service => ({
   id: row.id,
@@ -155,11 +158,20 @@ const fromServiceInput = (input: ServiceInput) => ({
   is_active: input.isActive,
 });
 
-const toAppointment = (row: AppointmentRow): Appointment => ({
+const toAppointment = (row: AppointmentRow): Appointment => {
+  const booked = [...(row.appointment_services ?? [])].sort((a, b) => a.position - b.position);
+  return booked.length > 0
+    ? {
+        ...appointmentFields(row),
+        serviceIds: booked.map((item) => item.service_id),
+        serviceName: joinServiceNames(booked.map((item) => item.services?.name ?? 'Service')),
+      }
+    : { ...appointmentFields(row), serviceIds: [row.service_id], serviceName: row.services?.name ?? 'Service' };
+};
+
+const appointmentFields = (row: AppointmentRow) => ({
   id: row.id,
   reference: row.booking_reference,
-  serviceId: row.service_id,
-  serviceName: row.services?.name ?? 'Service',
   priceKobo: row.price_kobo,
   customerName: row.customer_name,
   customerPhone: row.customer_phone,
@@ -309,7 +321,7 @@ export function createSupabaseRepositories(supabase: SupabaseClient): Repositori
         if (!data.session) throw new AppError('NOT_SIGNED_IN');
         const rows = await run(
           supabase.rpc('create_booking', {
-            p_service_id: request.serviceId,
+            p_service_ids: request.serviceIds,
             p_date: request.date,
             p_start_time: minutesToTimeString(request.startMinutes),
             p_customer_name: request.customerName,

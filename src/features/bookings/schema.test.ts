@@ -1,4 +1,4 @@
-import { bookingLookupSchema, customerDetailsSchema, NOTES_MAX_LENGTH } from './schema';
+import { bookingLookupSchema, bookingRequestSchema, customerDetailsSchema, NOTES_MAX_LENGTH } from './schema';
 
 const valid = { customerName: 'Chinedu Okafor', customerPhone: '803 456 7890', notes: '' };
 
@@ -34,6 +34,27 @@ describe('customerDetailsSchema', () => {
   it('limits notes length', () => {
     expect(errorsFor({ ...valid, notes: 'a'.repeat(NOTES_MAX_LENGTH) })).toEqual([]);
     expect(errorsFor({ ...valid, notes: 'a'.repeat(NOTES_MAX_LENGTH + 1) })).toEqual(['notes']);
+  });
+});
+
+describe('bookingRequestSchema', () => {
+  const request = {
+    serviceIds: ['svc-haircut', 'svc-beard'],
+    date: '2027-01-06',
+    startMinutes: 600,
+    customerName: 'Tunde Adebayo',
+    customerPhone: '803 456 7890',
+    notes: '',
+  };
+
+  it('accepts several different services', () => {
+    expect(bookingRequestSchema.safeParse(request).success).toBe(true);
+  });
+
+  it('needs one to four different services', () => {
+    expect(bookingRequestSchema.safeParse({ ...request, serviceIds: [] }).success).toBe(false);
+    expect(bookingRequestSchema.safeParse({ ...request, serviceIds: ['a', 'a'] }).success).toBe(false);
+    expect(bookingRequestSchema.safeParse({ ...request, serviceIds: ['a', 'b', 'c', 'd', 'e'] }).success).toBe(false);
   });
 });
 

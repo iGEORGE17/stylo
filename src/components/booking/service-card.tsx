@@ -1,22 +1,35 @@
-import { ChevronRight } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { ServiceIcon } from '@/components/service-icon';
 import { AppText } from '@/components/ui/app-text';
-import { colors, ICON_STROKE } from '@/constants/theme';
+import { colors } from '@/constants/theme';
+import type { ServiceSelection } from '@/features/bookings/selection';
 import { formatDuration } from '@/lib/duration';
 import { formatNaira } from '@/lib/money';
 import type { Service } from '@/types/domain';
 
-/** Tappable service row on the home screen ("card-interactive"). */
-export function ServiceCard({ service, onPress }: { service: Service; onPress: () => void }) {
+/**
+ * Service row on the home screen ("card-interactive"). Tapping adds it to or removes it from the
+ * booking; customers can choose several.
+ */
+export function ServiceCard({
+  service,
+  selected,
+  onPress,
+}: {
+  service: Service;
+  selected: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
       accessibilityLabel={`${service.name}, ${formatDuration(service.durationMinutes)}, ${formatNaira(service.priceKobo)}`}
-      accessibilityHint="Choose a date and time for this service"
+      accessibilityHint={selected ? 'Removes this service from your booking' : 'Adds this service to your booking'}
       onPress={onPress}
-      className="w-full flex-row items-center justify-between gap-md rounded-lg border border-border bg-surface p-md active:bg-surface-muted"
+      className={`w-full flex-row items-center justify-between gap-md rounded-lg border bg-surface p-md active:bg-surface-muted ${selected ? 'border-primary' : 'border-border'}`}
     >
       <View className="flex-1 flex-row items-center gap-md">
         <ServiceIconTile service={service} />
@@ -31,28 +44,63 @@ export function ServiceCard({ service, onPress }: { service: Service; onPress: (
         <AppText variant="title-md" tabular>
           {formatNaira(service.priceKobo)}
         </AppText>
-        <ChevronRight size={16} color={colors['secondary-text']} strokeWidth={ICON_STROKE} />
+        <View
+          className={`h-5 w-5 items-center justify-center rounded-full border ${selected ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
+        >
+          {selected && <Check size={12} color={colors['on-primary']} strokeWidth={2.5} />}
+        </View>
       </View>
     </Pressable>
   );
 }
 
-/** Compact, non-interactive summary of the chosen service ("card-elevated"). */
-export function SelectedServiceCard({ service }: { service: Service }) {
+/** Compact, non-interactive summary of the chosen services ("card-elevated"), with a total for several. */
+export function SelectedServicesCard({ selection }: { selection: ServiceSelection }) {
+  if (selection.services.length === 1) {
+    const [service] = selection.services;
+    return (
+      <View className="w-full flex-row items-center justify-between gap-md rounded-lg border border-border bg-surface p-md">
+        <View className="flex-1 flex-row items-center gap-sm">
+          <ServiceIconTile service={service!} size="sm" />
+          <View className="flex-1">
+            <AppText variant="title-md">{service!.name}</AppText>
+            <AppText variant="body-sm" tone="secondary">
+              {formatDuration(service!.durationMinutes)}
+            </AppText>
+          </View>
+        </View>
+        <AppText variant="title-md" tabular>
+          {formatNaira(service!.priceKobo)}
+        </AppText>
+      </View>
+    );
+  }
   return (
-    <View className="w-full flex-row items-center justify-between gap-md rounded-lg border border-border bg-surface p-md">
-      <View className="flex-1 flex-row items-center gap-sm">
-        <ServiceIconTile service={service} size="sm" />
-        <View className="flex-1">
-          <AppText variant="title-md">{service.name}</AppText>
-          <AppText variant="body-sm" tone="secondary">
-            {formatDuration(service.durationMinutes)}
+    <View className="w-full gap-sm rounded-lg border border-border bg-surface p-md">
+      {selection.services.map((service) => (
+        <View key={service.id} className="flex-row items-center justify-between gap-md">
+          <View className="flex-1 flex-row items-center gap-sm">
+            <ServiceIconTile service={service} size="sm" />
+            <View className="flex-1">
+              <AppText variant="title-md">{service.name}</AppText>
+              <AppText variant="body-sm" tone="secondary">
+                {formatDuration(service.durationMinutes)}
+              </AppText>
+            </View>
+          </View>
+          <AppText variant="body-md" tabular>
+            {formatNaira(service.priceKobo)}
           </AppText>
         </View>
+      ))}
+      <View className="flex-row items-center justify-between border-t border-border pt-sm">
+        <AppText variant="body-sm" tone="secondary">
+          {`Total · ${formatDuration(selection.durationMinutes)}`}
+        </AppText>
+        <AppText variant="title-md" tabular>
+          {formatNaira(selection.priceKobo)}
+        </AppText>
       </View>
-      <AppText variant="title-md" tabular>
-        {formatNaira(service.priceKobo)}
-      </AppText>
     </View>
   );
 }

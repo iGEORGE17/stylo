@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { toggleServiceId } from '@/features/bookings/selection';
 import type { BookingReceipt, DateKey, Minutes } from '@/types/domain';
 
 interface CustomerDraft {
@@ -9,14 +10,16 @@ interface CustomerDraft {
 }
 
 interface BookingState extends CustomerDraft {
-  serviceId: string | null;
+  /** The chosen services, in the order they will be done. */
+  serviceIds: string[];
   date: DateKey | null;
   startMinutes: Minutes | null;
   lastBooking: BookingReceipt | null;
   /** Set when a signed-out customer starts booking, so the booking resumes after sign-in. */
   resumeAfterSignIn: boolean;
   setResumeAfterSignIn: (resume: boolean) => void;
-  selectService: (serviceId: string) => void;
+  /** Adds or removes a service. Changing the services clears the chosen time, which may no longer fit. */
+  toggleService: (serviceId: string) => void;
   selectDate: (date: DateKey) => void;
   selectTime: (startMinutes: Minutes | null) => void;
   updateCustomer: (draft: Partial<CustomerDraft>) => void;
@@ -25,7 +28,7 @@ interface BookingState extends CustomerDraft {
 }
 
 const emptyDraft = {
-  serviceId: null,
+  serviceIds: [] as string[],
   date: null,
   startMinutes: null,
   customerName: '',
@@ -39,10 +42,7 @@ export const useBookingStore = create<BookingState>()((set, get) => ({
   lastBooking: null,
   resumeAfterSignIn: false,
   setResumeAfterSignIn: (resumeAfterSignIn) => set({ resumeAfterSignIn }),
-  selectService: (serviceId) => {
-    if (get().serviceId === serviceId) return;
-    set({ serviceId, date: null, startMinutes: null });
-  },
+  toggleService: (serviceId) => set({ serviceIds: toggleServiceId(get().serviceIds, serviceId), startMinutes: null }),
   selectDate: (date) => {
     if (get().date === date) return;
     set({ date, startMinutes: null });

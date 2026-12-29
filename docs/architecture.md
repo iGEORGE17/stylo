@@ -27,11 +27,14 @@ Zustand (src/stores): in-progress booking and auth session only
 | `/notifications` | In-app updates about the customer's bookings (the bell on Home). Only reachable while signed in. Opening it marks everything read. |
 | `/admin/login` | Reachable unless the session is an admin; customer accounts are refused (`Stack.Protected`) |
 | `/admin` (tabs: Bookings, Services, Hours, Settings) | The admin's app: an admin who signs in anywhere, or opens the app signed in, lands here. Others get the admin login. Logging out returns to the customer side. |
+| `/admin/appointments` | All bookings for a day; `?date=YYYY-MM-DD&filter=<status>` |
 | `/admin/appointments/[id]`, `/admin/services/[id]`, `/admin/blocked` | Admin detail screens |
 
 The route guard is a convenience. Authorisation is enforced by row-level security and `is_admin()` in the database, and by `requireAdmin()` in the mock.
 
 ## Accounts
+
+A booking holds one to four services (`MAX_SERVICES_PER_BOOKING`), done back to back from the chosen start time: one appointment and reference, with the combined length and the total price. Home's service cards toggle the selection; slots are generated for the combined length.
 
 Booking requires a signed-in account. The `book/*` routes are behind `Stack.Protected`, Home sends signed-out customers to Login and resumes the booking afterwards (`resumeAfterSignIn` in the booking store), and `create_booking` refuses guests in the database (no `execute` for `anon`, plus a `NOT_SIGNED_IN` check).
 
@@ -65,7 +68,8 @@ All dates and times are in salon time (Africa/Lagos, UTC+1 with no daylight savi
 | Table | Notes |
 | --- | --- |
 | `services` | Price stored as `price_kobo` (integer); `icon` is one of six names |
-| `appointments` | `booking_reference` is unique and random. Price is captured at booking time. Status has a check constraint, a transition trigger, and the no-overlap exclusion constraint. |
+| `appointments` | `booking_reference` is unique and random. The total price is captured at booking time. Status has a check constraint, a transition trigger, and the no-overlap exclusion constraint. `service_id` is the first service. |
+| `appointment_services` | Added by `20261229120000_multi_service_bookings.sql`: each booked service with its position, price and length at booking time. Admins can read it; customers see the names through the booking functions (`booked_service_names()`). `create_booking` takes `p_service_ids uuid[]`. |
 | `working_hours` | One row per weekday; opening must be before closing |
 | `blocked_slots` | Full day, or a start and end time |
 | `admin_profiles` | Links `auth.users` to admin rights |
