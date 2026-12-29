@@ -6,7 +6,7 @@ Single-salon appointment booking app (Expo Router, TypeScript, NativeWind 4, Tan
 
 ## Scope
 
-In scope: services, date/time booking, guest lookup and cancellation, customer accounts (email/password, Apple, Google, password reset, saved details, My bookings), admin appointments, status changes, services, working hours, blocked periods. Booking requires sign-in, enforced in the database (`create_booking` refuses guests) as well as in the app.
+In scope: services, date/time booking, guest lookup and cancellation, customer accounts (email/password, Apple, Google, password reset, saved details, My bookings, in-app booking notifications), admin appointments, status changes, services, working hours, blocked periods. Booking requires sign-in, enforced in the database (`create_booking` refuses guests) as well as in the app.
 
 Out of scope (do not add without asking): multiple salons, branches or stylists, staff management, payments, reviews, favourites, maps, chat, AI, loyalty, referrals, push notifications, analytics or reporting, onboarding.
 

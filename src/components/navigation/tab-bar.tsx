@@ -1,5 +1,5 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Calendar, Clock, Settings, type LucideIcon } from 'lucide-react-native';
+import { Calendar, Clock, House, Settings, type LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { ServiceIcon } from '@/components/service-icon';
@@ -7,15 +7,27 @@ import { AppText } from '@/components/ui/app-text';
 import { colors, ICON_STROKE } from '@/constants/theme';
 
 /** `null` uses the scissors service icon, which matches the design better than Lucide's. */
-const TABS: Record<string, { label: string; icon: LucideIcon | null }> = {
+export type TabConfig = Record<string, { label: string; icon: LucideIcon | null }>;
+
+export const ADMIN_TABS: TabConfig = {
   index: { label: 'Bookings', icon: Calendar },
   services: { label: 'Services', icon: null },
   hours: { label: 'Hours', icon: Clock },
   settings: { label: 'Settings', icon: Settings },
 };
 
-/** The four-item admin navigation bar from the Stitch admin screens. */
-export function AdminTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
+export const CUSTOMER_TABS: TabConfig = {
+  index: { label: 'Home', icon: House },
+  'my-bookings': { label: 'Bookings', icon: Calendar },
+  settings: { label: 'Settings', icon: Settings },
+};
+
+interface TabBarProps extends BottomTabBarProps {
+  tabs: TabConfig;
+}
+
+/** The bottom navigation bar from the Stitch admin screens, shared by the admin and customer tabs. */
+export function TabBar({ tabs, state, navigateToTab, insets }: TabBarProps) {
   return (
     <View
       accessibilityRole="tablist"
@@ -23,7 +35,7 @@ export function AdminTabBar({ state, navigateToTab, insets }: BottomTabBarProps)
       style={{ paddingBottom: Math.max(insets.bottom, 16) }}
     >
       {state.routes.map((route, index) => {
-        const tab = TABS[route.name];
+        const tab = tabs[route.name];
         if (!tab) return null;
         const focused = state.index === index;
         const color = focused ? colors.primary : colors['secondary-text'];

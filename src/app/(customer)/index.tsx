@@ -1,4 +1,4 @@
-import { Calendar, LayoutDashboard, Scissors } from 'lucide-react-native';
+import { Bell, Calendar, LayoutDashboard, Scissors } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Image, Pressable, View, type ScrollViewInstance } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { BOOKING_WINDOW_DAYS, SALON } from '@/constants/salon';
 import { colors } from '@/constants/theme';
 import { useAvailability } from '@/features/availability/queries';
+import { useUnreadNotificationCount } from '@/features/notifications/queries';
 import { summarizeOpenDays } from '@/features/availability/slots';
 import { useServices } from '@/features/services/queries';
 import { addDays, salonNow } from '@/lib/time';
@@ -32,7 +33,7 @@ export default function HomeScreen() {
   const openDays = availability.data ? summarizeOpenDays(availability.data.workingDays) : null;
   const signedIn = useAuthStore((state) => state.session !== null);
   const showWelcome = useAuthStore((state) => state.welcomeDone === false && state.session === null);
-  const openBookings = () => router.push(signedIn ? '/my-bookings' : '/find-appointment');
+  const unreadCount = useUnreadNotificationCount();
   const resumeAfterSignIn = useBookingStore((state) => state.resumeAfterSignIn);
   const setResumeAfterSignIn = useBookingStore((state) => state.setResumeAfterSignIn);
 
@@ -110,30 +111,42 @@ export default function HomeScreen() {
             {isAdmin && (
               <IconButton icon={LayoutDashboard} accessibilityLabel="Salon admin" onPress={() => router.push('/admin')} />
             )}
-            <IconButton
-              icon={Calendar}
-              accessibilityLabel={signedIn ? 'My bookings' : 'Find my appointment'}
-              onPress={openBookings}
-            />
+            {signedIn ? (
+              <IconButton
+                icon={Bell}
+                accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} new` : 'Notifications'}
+                dot={unreadCount > 0}
+                onPress={() => router.push('/notifications')}
+              />
+            ) : (
+              <IconButton
+                icon={Calendar}
+                accessibilityLabel="Find my appointment"
+                onPress={() => router.push('/find-appointment')}
+              />
+            )}
           </View>
         </View>
       }
       footer={
         <Footer gap="md">
           <Button label="Book an appointment" onPress={onBookPress} />
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Already booked? Find my appointment."
-            onPress={openBookings}
-            hitSlop={8}
-          >
-            <AppText variant="label-md" tone="secondary">
-              Already booked?{' '}
-              <AppText variant="label-md" className="underline">
-                Find my appointment.
+          {/* Signed-in customers have the Bookings tab instead. */}
+          {!signedIn && (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="Already booked? Find my appointment."
+              onPress={() => router.push('/find-appointment')}
+              hitSlop={8}
+            >
+              <AppText variant="label-md" tone="secondary">
+                Already booked?{' '}
+                <AppText variant="label-md" className="underline">
+                  Find my appointment.
+                </AppText>
               </AppText>
-            </AppText>
-          </Pressable>
+            </Pressable>
+          )}
         </Footer>
       }
     >

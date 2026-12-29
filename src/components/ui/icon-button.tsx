@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { colors, ICON_STROKE } from '@/constants/theme';
 
@@ -11,6 +11,8 @@ interface IconButtonProps {
   variant?: 'bordered' | 'ghost';
   iconSize?: number;
   disabled?: boolean;
+  /** Shows a small dot in the corner, such as for unread notifications. */
+  dot?: boolean;
 }
 
 export function IconButton({
@@ -20,6 +22,7 @@ export function IconButton({
   variant = 'bordered',
   iconSize = variant === 'bordered' ? 20 : 16,
   disabled = false,
+  dot = false,
 }: IconButtonProps) {
   return (
     <Pressable
@@ -40,6 +43,12 @@ export function IconButton({
         strokeWidth={ICON_STROKE}
         color={variant === 'bordered' && !disabled ? colors['on-surface'] : colors['secondary-text']}
       />
+      {dot && (
+        <View
+          pointerEvents="none"
+          className="absolute right-2 top-2 h-2 w-2 rounded-full border border-surface bg-error"
+        />
+      )}
     </Pressable>
   );
 }

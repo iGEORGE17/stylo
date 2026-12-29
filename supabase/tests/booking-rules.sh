@@ -110,9 +110,17 @@ check "customer lists own bookings" "Haircut|300000|$WED|11:00:00|11:30:00|pendi
 check "customer does not see others' bookings" "1" "$AS_KEMI select count(*) from public.list_my_bookings();"
 check "guest cannot list bookings" "permission denied" "set role anon; select * from public.list_my_bookings();"
 AREF=$($PSQL -c "select booking_reference from public.appointments where customer_id='$AMAKA'")
+AID=$($PSQL -c "select id from public.appointments where customer_id='$AMAKA'")
+check "a signed-in booking notifies the customer" "booked|Haircut|f" "$AS_AMAKA select kind, service_name, read_at is not null from public.list_my_notifications();"
+check "the salon confirming notifies the customer" "confirmed" "$AS_ADMIN update public.appointments set status='confirmed' where id='$AID'; $AS_AMAKA select string_agg(kind, ',' order by created_at) from public.list_my_notifications();"
+check "customers only see their own notifications" "0" "$AS_KEMI select count(*) from public.list_my_notifications() where booking_reference='$AREF';"
+check "guests cannot list notifications" "permission denied" "set role anon; select * from public.list_my_notifications();"
+check "the notifications table is not directly readable" "permission denied" "$AS_AMAKA select count(*) from public.customer_notifications;"
+check "marking read clears unread" "0" "$AS_AMAKA select public.mark_my_notifications_read(); select count(*) from public.list_my_notifications() where read_at is null;"
 check "another customer cannot cancel it" "NOT_FOUND" "$AS_KEMI select * from public.cancel_my_booking('$AREF');"
 check "owner cancels own booking" "|cancelled" "$AS_AMAKA select booking_reference, status from public.cancel_my_booking(lower('$AREF'));"
 check "owner cannot cancel twice" "NOT_CANCELLABLE" "$AS_AMAKA select * from public.cancel_my_booking('$AREF');"
+check "cancelling your own booking sends no notification" "booked,confirmed" "$AS_AMAKA select string_agg(kind, ',' order by created_at) from public.list_my_notifications();"
 check "customer account is not an admin" "0" "$AS_AMAKA select count(*) from public.appointments;"
 check "customer cannot change services" "row-level security" "$AS_AMAKA insert into public.services (name, price_kobo, duration_minutes) values ('X',100,30);"
 

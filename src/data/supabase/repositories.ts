@@ -14,9 +14,11 @@ import type {
   AuthSession,
   BlockedSlot,
   BookingLookup,
+  CustomerNotification,
   CustomerProfile,
   DayOfWeek,
   GuestAppointment,
+  NotificationKind,
   Service,
   ServiceIconName,
   ServiceInput,
@@ -47,6 +49,17 @@ interface AppointmentRow {
   notes: string | null;
   customer_id: string | null;
   services: { name: string } | null;
+}
+
+interface NotificationRow {
+  id: string;
+  kind: NotificationKind;
+  created_at: string;
+  read_at: string | null;
+  booking_reference: string;
+  service_name: string;
+  appointment_date: string;
+  start_time: string;
 }
 
 interface ProfileRow {
@@ -182,6 +195,17 @@ const toBlockedSlot = (row: BlockedSlotRow): BlockedSlot => ({
   startMinutes: row.start_time ? timeStringToMinutes(row.start_time) : 0,
   endMinutes: row.end_time ? timeStringToMinutes(row.end_time) : 24 * 60,
   reason: row.reason,
+});
+
+const toNotification = (row: NotificationRow): CustomerNotification => ({
+  id: row.id,
+  kind: row.kind,
+  createdAt: row.created_at,
+  read: row.read_at !== null,
+  reference: row.booking_reference,
+  serviceName: row.service_name,
+  date: row.appointment_date,
+  startMinutes: timeStringToMinutes(row.start_time),
 });
 
 const lookupParams = ({ reference, phone }: BookingLookup) => ({
@@ -407,6 +431,16 @@ export function createSupabaseRepositories(supabase: SupabaseClient): Repositori
           supabase.from('appointments').update({ status }).eq('id', id).select(APPOINTMENT_COLUMNS).single(),
         );
         return toAppointment(row as unknown as AppointmentRow);
+      },
+    },
+
+    notifications: {
+      async listMyNotifications() {
+        const rows = (await run(supabase.rpc('list_my_notifications'))) as NotificationRow[];
+        return rows.map(toNotification);
+      },
+      async markAllRead() {
+        await run(supabase.rpc('mark_my_notifications_read'));
       },
     },
 

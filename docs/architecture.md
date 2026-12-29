@@ -18,12 +18,13 @@ Zustand (src/stores): in-progress booking and auth session only
 
 | Route | Screen |
 | --- | --- |
-| `/` | Home: services list |
+| `/` (customer tabs: Home, Bookings, Settings) | Home: services list. Signed-in customers get a tab bar with `/my-bookings` and `/settings` (account details, Log out, admin link for admins); guests see Home alone. |
 | `/book/schedule` → `/book/details` → `/book/success` | Booking steps. Success replaces the stack, so back goes home. |
 | `/find-appointment` | Guest lookup and cancellation |
 | `/sign-in`, `/sign-up` | Customer login and sign-up. Only reachable while signed out; shown on first launch until the customer signs in or picks "Continue as guest" (remembered on the device). |
 | `/forgot-password`, `/reset-password`, `/auth/callback` | Password reset request, the new-password screen opened from the email link, and where confirmation and OAuth links land |
-| `/my-bookings` | Only reachable while signed in |
+| `/my-bookings`, `/settings` | Customer tabs, only present while signed in (`Tabs.Protected`) |
+| `/notifications` | In-app updates about the customer's bookings (the bell on Home). Only reachable while signed in. Opening it marks everything read. |
 | `/admin/login` | Reachable unless the session is an admin; customer accounts are refused (`Stack.Protected`) |
 | `/admin` (tabs: Bookings, Services, Hours, Settings) | Only reachable while signed in. Admin deep links redirect to login. |
 | `/admin/appointments/[id]`, `/admin/services/[id]`, `/admin/blocked` | Admin detail screens |
@@ -68,6 +69,7 @@ All dates and times are in salon time (Africa/Lagos, UTC+1 with no daylight savi
 | `working_hours` | One row per weekday; opening must be before closing |
 | `blocked_slots` | Full day, or a start and end time |
 | `admin_profiles` | Links `auth.users` to admin rights |
+| `customer_notifications` | Added by `20261229100000_customer_notifications.sql`. A trigger on `appointments` writes one row when an account's booking is made, confirmed, completed or cancelled (not when the customer cancels it themselves). No direct table access: customers use `list_my_notifications()` and `mark_my_notifications_read()`. In-app only; there are no push notifications. |
 
 | Who | Can do |
 | --- | --- |

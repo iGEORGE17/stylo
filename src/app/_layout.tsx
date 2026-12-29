@@ -20,7 +20,7 @@ import { useAuthStore } from '@/stores/auth-store';
 
 SplashScreen.preventAutoHideAsync();
 
-export const unstable_settings = { anchor: 'index' };
+export const unstable_settings = { anchor: '(customer)' };
 
 /** Long enough to read the splash, short enough not to feel like a wait. */
 const MIN_SPLASH_MS = 900;
@@ -69,7 +69,7 @@ export default function RootLayout() {
           </Stack.Protected>
           {/* Booking needs an account; guests can still browse services and look up a booking. */}
           <Stack.Protected guard={signedIn} redirectTo="sign-in">
-            <Stack.Screen name="my-bookings" />
+            <Stack.Screen name="notifications" />
             <Stack.Screen name="book/schedule" />
             <Stack.Screen name="book/details" />
             <Stack.Screen name="book/success" />

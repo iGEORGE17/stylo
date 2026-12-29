@@ -115,6 +115,22 @@ export interface AuthSession {
 
 export type SocialProvider = 'apple' | 'google';
 
+export const NOTIFICATION_KINDS = ['booked', 'confirmed', 'completed', 'cancelled'] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/** An in-app update about one of the signed-in customer's bookings. */
+export interface CustomerNotification {
+  id: string;
+  kind: NotificationKind;
+  /** ISO timestamp. */
+  createdAt: string;
+  read: boolean;
+  reference: string;
+  serviceName: string;
+  date: DateKey;
+  startMinutes: Minutes;
+}
+
 export interface SignUpInput {
   fullName: string;
   /** E.164. */

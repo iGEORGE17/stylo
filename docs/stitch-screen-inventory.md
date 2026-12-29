@@ -51,7 +51,9 @@ These are minimal additions for states or flows the designs do not cover.
 | Splash shown for at least 0.9 s | Avoids the tagline flashing for a frame when start-up is instant. |
 | Login back button only when there is a previous screen | On first launch Login is the first screen, so there is nothing to go back to. |
 | "My bookings", "Reset password", "New password" and link-handling screens | Not designed. Built from the existing header, form, result-card and empty-state patterns. |
-| Home calendar button and "Find my appointment" link open My bookings when signed in | Signed-in customers no longer need a reference. |
+| Customer tab bar (Home, Bookings, Settings) for signed-in customers | Reuses the admin tab bar from the Stitch admin screens. Guests see Home without it. |
+| Home bell (signed in) opens Notifications; the "Find my appointment" link shows only for guests | Signed-in customers have the Bookings tab, so the calendar button became notifications. |
+| Customer **Settings** and **Notifications** screens | Not designed. Built from the admin Settings card, row and button patterns and the list-card pattern. |
 | "Have an account? Sign in" link on Find my appointment | A way back to sign-in for guests. |
 | Previous/next day buttons on the dashboard date heading | The brief asks for upcoming appointments; the design shows only today. |
 | "Cancelled" filter chip | All four statuses can be filtered. |

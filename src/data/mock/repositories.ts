@@ -10,6 +10,7 @@ import { normalizeNigerianPhone } from '@/lib/phone';
 import { salonNow } from '@/lib/time';
 import type {
   Appointment,
+  AppointmentStatus,
   AuthSession,
   BookingLookup,
   BusyInterval,
@@ -69,6 +70,20 @@ export function createMockRepositories(): Repositories {
 
   const requireAdmin = () => {
     if (!session?.isAdmin) throw new AppError('NOT_ADMIN');
+  };
+
+  // Mirrors the notify_customer trigger: customers hear about their bookings, except their own cancellations.
+  const notify = (appointment: Appointment, kind: 'booked' | AppointmentStatus) => {
+    if (!appointment.customerId || kind === 'pending') return;
+    if (kind === 'cancelled' && session?.userId === appointment.customerId) return;
+    db.notifications.push({
+      id: Crypto.randomUUID(),
+      userId: appointment.customerId,
+      appointmentId: appointment.id,
+      kind,
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    });
   };
 
   const myAppointments = () => {
@@ -155,6 +170,7 @@ export function createMockRepositories(): Repositories {
           customerId: session?.userId ?? null,
         };
         db.appointments.push(appointment);
+        notify(appointment, 'booked');
 
         // Same as the database: fill blank profile fields so the next booking is prefilled.
         const user = currentUser();
@@ -176,6 +192,7 @@ export function createMockRepositories(): Repositories {
         if (!appointment) throw new AppError('NOT_FOUND', 'We could not find that booking.');
         if (!canGuestCancel(appointment, salonNow())) throw new AppError('NOT_CANCELLABLE');
         appointment.status = 'cancelled';
+        notify(appointment, 'cancelled');
         return toGuestAppointment(appointment);
       },
       async listMyBookings() {
@@ -258,7 +275,40 @@ export function createMockRepositories(): Repositories {
         if (!appointment) throw new AppError('NOT_FOUND', 'This appointment no longer exists.');
         if (!canTransition(appointment.status, status)) throw new AppError('INVALID_TRANSITION');
         appointment.status = status;
+        notify(appointment, status);
         return { ...appointment };
+      },
+    },
+
+    notifications: {
+      async listMyNotifications() {
+        await delay();
+        if (!session) throw new AppError('NOT_SIGNED_IN');
+        const byId = new Map(db.appointments.map((appointment) => [appointment.id, appointment]));
+        return db.notifications
+          .filter((notification) => notification.userId === session?.userId && byId.has(notification.appointmentId))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 50)
+          .map((notification) => {
+            const appointment = byId.get(notification.appointmentId)!;
+            return {
+              id: notification.id,
+              kind: notification.kind,
+              createdAt: notification.createdAt,
+              read: notification.readAt !== null,
+              reference: appointment.reference,
+              serviceName: appointment.serviceName,
+              date: appointment.date,
+              startMinutes: appointment.startMinutes,
+            };
+          });
+      },
+      async markAllRead() {
+        await delay();
+        const now = new Date().toISOString();
+        for (const notification of db.notifications) {
+          if (notification.userId === session?.userId && !notification.readAt) notification.readAt = now;
+        }
       },
     },
 

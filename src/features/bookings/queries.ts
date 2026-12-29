@@ -15,6 +15,7 @@ export function useCreateBooking() {
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.allAvailability }),
           queryClient.invalidateQueries({ queryKey: queryKeys.allMyBookings }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.allMyNotifications }),
         ]);
       }
     },
@@ -31,7 +32,11 @@ export function useCancelBooking() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (lookup: BookingLookup) => repositories.bookings.cancelBooking(lookup),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.allAvailability }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.allAvailability }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.allMyNotifications }),
+      ]),
   });
 }
 

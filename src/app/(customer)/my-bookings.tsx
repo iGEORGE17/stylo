@@ -5,25 +5,20 @@ import { useRouter } from 'expo-router';
 import { BookingResultCard } from '@/components/booking/booking-result-card';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Screen, ScreenHeader } from '@/components/ui/screen';
+import { PageTitle, Screen } from '@/components/ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { colors } from '@/constants/theme';
 import { getErrorMessage } from '@/data/errors';
 import { isActiveStatus } from '@/features/appointments/status';
-import { useSignOut } from '@/features/auth/session';
 import { useCancelMyBooking, useMyBookings } from '@/features/bookings/queries';
 import { formatLongDate, formatTime, isPast, salonNow } from '@/lib/time';
-import { useAuthStore } from '@/stores/auth-store';
 import type { GuestAppointment } from '@/types/domain';
 
 /** Not in Stitch: a signed-in customer's bookings, built from the "Find My Appointment" result card. */
 export default function MyBookingsScreen() {
   const router = useRouter();
-  const session = useAuthStore((state) => state.session);
   const bookings = useMyBookings();
   const cancelBooking = useCancelMyBooking();
-  const signOut = useSignOut();
   const now = salonNow();
 
   const upcoming = (bookings.data ?? [])
@@ -57,7 +52,7 @@ export default function MyBookingsScreen() {
 
   return (
     <Screen
-      header={<ScreenHeader title="My bookings" />}
+      contentClassName="gap-lg px-page-x pb-lg pt-md"
       refreshControl={
         <RefreshControl
           refreshing={bookings.isRefetching}
@@ -68,22 +63,7 @@ export default function MyBookingsScreen() {
         />
       }
     >
-      <Card className="flex-row items-center justify-between gap-md">
-        <View className="flex-1">
-          <AppText variant="title-md" numberOfLines={1}>
-            {session?.profile?.fullName ?? 'Your account'}
-          </AppText>
-          <AppText variant="body-sm" tone="secondary" numberOfLines={1}>
-            {session?.email}
-          </AppText>
-        </View>
-        <Button
-          label="Sign out"
-          variant="destructive"
-          loading={signOut.isPending}
-          onPress={() => signOut.mutate()}
-        />
-      </Card>
+      <PageTitle title="My bookings" subtitle="Your upcoming and past appointments." />
 
       {bookings.isPending ? (
         <LoadingState />
@@ -92,7 +72,7 @@ export default function MyBookingsScreen() {
       ) : bookings.data.length === 0 ? (
         <EmptyState icon={Calendar} title="No bookings yet" message="Book an appointment and it will appear here.">
           <View className="mt-sm w-full">
-            <Button label="Book an appointment" size="compact" onPress={() => router.dismissTo('/')} />
+            <Button label="Book an appointment" size="compact" onPress={() => router.navigate('/')} />
           </View>
         </EmptyState>
       ) : (

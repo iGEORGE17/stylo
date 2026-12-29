@@ -13,4 +13,6 @@ export const queryKeys = {
   blockedSlots: ['blocked-slots'] as const,
   myBookings: (userId: string) => ['my-bookings', userId] as const,
   allMyBookings: ['my-bookings'] as const,
+  myNotifications: (userId: string) => ['my-notifications', userId] as const,
+  allMyNotifications: ['my-notifications'] as const,
 };

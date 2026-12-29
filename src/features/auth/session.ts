@@ -116,6 +116,7 @@ export function useSignOut() {
       queryClient.removeQueries({ queryKey: queryKeys.allAppointments });
       queryClient.removeQueries({ queryKey: queryKeys.blockedSlots });
       queryClient.removeQueries({ queryKey: queryKeys.allMyBookings });
+      queryClient.removeQueries({ queryKey: queryKeys.allMyNotifications });
     },
   });
 }

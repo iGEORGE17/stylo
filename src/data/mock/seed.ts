@@ -1,5 +1,13 @@
 import { addDays } from '@/lib/time';
-import type { Appointment, BlockedSlot, CustomerProfile, DateKey, Service, WorkingDay } from '@/types/domain';
+import type {
+  Appointment,
+  BlockedSlot,
+  CustomerProfile,
+  DateKey,
+  NotificationKind,
+  Service,
+  WorkingDay,
+} from '@/types/domain';
 
 const h = (hours: number, minutes = 0) => hours * 60 + minutes;
 const naira = (amount: number) => amount * 100;
@@ -12,8 +20,18 @@ export interface MockUser {
   profile: CustomerProfile;
 }
 
+export interface MockNotification {
+  id: string;
+  userId: string;
+  appointmentId: string;
+  kind: NotificationKind;
+  createdAt: string;
+  readAt: string | null;
+}
+
 export interface MockDatabase {
   users: MockUser[];
+  notifications: MockNotification[];
   services: Service[];
   appointments: Appointment[];
   workingDays: WorkingDay[];
@@ -205,6 +223,8 @@ const seedAppointments: Omit<SeedAppointment, 'date'>[] = [
 ];
 
 /** Fresh mock data, dated relative to `today` so the demo always has current appointments. */
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
 export function createSeed(today: DateKey): MockDatabase {
   const byId = new Map(services.map((service) => [service.id, service]));
   const appointments = seedAppointments.map(({ dayOffset, customerId, ...appointment }) => {
@@ -228,6 +248,11 @@ export function createSeed(today: DateKey): MockDatabase {
         isAdmin: false,
         profile: { fullName: 'Amaka Nwosu', phone: '+2348051234567' },
       },
+    ],
+    notifications: [
+      { id: 'ntf-1', userId: AMAKA_ID, appointmentId: 'apt-2', kind: 'booked', createdAt: hoursAgo(50), readAt: hoursAgo(49) },
+      { id: 'ntf-2', userId: AMAKA_ID, appointmentId: 'apt-2', kind: 'confirmed', createdAt: hoursAgo(26), readAt: hoursAgo(25) },
+      { id: 'ntf-3', userId: AMAKA_ID, appointmentId: 'apt-9', kind: 'booked', createdAt: hoursAgo(2), readAt: null },
     ],
     services: services.map((service) => ({ ...service })),
     appointments,

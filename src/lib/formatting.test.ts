@@ -2,7 +2,7 @@ import { generateBookingReference, normalizeBookingReference } from './booking-r
 import { formatDuration } from './duration';
 import { formatNaira, parseNairaInput } from './money';
 import { formatPhone, normalizeNigerianPhone } from './phone';
-import { addDays, formatLongDate, formatTime, salonNow } from './time';
+import { addDays, formatLongDate, formatRelativeTime, formatTime, salonNow } from './time';
 
 describe('booking references', () => {
   it('generates prefixed references from random bytes', () => {
@@ -66,6 +66,16 @@ describe('time', () => {
   it('adds days across month and year boundaries', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
+  });
+
+  it('describes notification times relative to now', () => {
+    const now = Date.UTC(2027, 0, 7, 12, 0);
+    expect(formatRelativeTime(new Date(now - 20_000).toISOString(), now)).toBe('Just now');
+    expect(formatRelativeTime(new Date(now - 5 * 60_000).toISOString(), now)).toBe('5 min ago');
+    expect(formatRelativeTime(new Date(now - 60 * 60_000).toISOString(), now)).toBe('1 hr ago');
+    expect(formatRelativeTime(new Date(now - 3 * 3_600_000).toISOString(), now)).toBe('3 hrs ago');
+    expect(formatRelativeTime('2027-01-06T08:00:00Z', now)).toBe('Yesterday');
+    expect(formatRelativeTime('2027-01-04T08:00:00Z', now)).toBe('Mon, 4 Jan');
   });
 
   it('reads the salon clock in West Africa Time regardless of device time zone', () => {

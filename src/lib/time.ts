@@ -100,6 +100,22 @@ export function formatShortDate(key: DateKey): string {
   return `${DAY_NAMES[date.getUTCDay()].slice(0, 3)}, ${date.getUTCDate()} ${MONTH_NAMES[date.getUTCMonth()].slice(0, 3)}`;
 }
 
+/**
+ * When something happened, relative to now: "Just now", "5 min ago", "3 hrs ago", "Yesterday",
+ * then the salon date ("Thu, 7 Jan").
+ */
+export function formatRelativeTime(isoTimestamp: string, nowMs: number = Date.now()): string {
+  const thenMs = Date.parse(isoTimestamp);
+  const minutes = Math.max(0, Math.floor((nowMs - thenMs) / 60_000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours === 1 ? '1 hr ago' : `${hours} hrs ago`;
+  const then = salonNow(thenMs).date;
+  if (then === addDays(salonNow(nowMs).date, -1)) return 'Yesterday';
+  return formatShortDate(then);
+}
+
 /** "January 2027" */
 export function formatMonthYear(key: DateKey): string {
   const date = toUtcDate(key);

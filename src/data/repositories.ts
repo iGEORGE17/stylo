@@ -8,6 +8,7 @@ import type {
   BookingLookup,
   BookingReceipt,
   BookingRequest,
+  CustomerNotification,
   DateKey,
   GuestAppointment,
   Service,
@@ -67,10 +68,17 @@ export interface AuthRepository {
   onSessionChange(listener: (session: AuthSession | null) => void): () => void;
 }
 
+/** The signed-in customer's in-app notifications. */
+export interface NotificationRepository {
+  listMyNotifications(): Promise<CustomerNotification[]>;
+  markAllRead(): Promise<void>;
+}
+
 export interface Repositories {
   services: ServiceRepository;
   bookings: BookingRepository;
   availability: AvailabilityRepository;
   appointments: AppointmentRepository;
   auth: AuthRepository;
+  notifications: NotificationRepository;
 }

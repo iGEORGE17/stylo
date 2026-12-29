@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react-native';
-import { useContext, type ReactElement, type ReactNode, type Ref } from 'react';
+import type { ReactElement, ReactNode, Ref } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,9 +9,9 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTabBarVisible } from '@/components/navigation/tab-bar-visible';
 import { spacing } from '@/constants/design-tokens';
 
 import { AppText } from './app-text';
@@ -29,7 +29,7 @@ interface ScreenProps {
 
 /**
  * Safe-area aware page: optional header, scrolling content, and a footer that stays above the keyboard.
- * Bottom spacing: the footer, or the admin tab bar, covers the home indicator / Android navigation bar;
+ * Bottom spacing: the footer, or the tab bar, covers the home indicator / Android navigation bar;
  * on other screens the scrolling content ends 24 px above it.
  */
 export function Screen({
@@ -41,7 +41,7 @@ export function Screen({
   scrollRef,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
-  const inTabs = useContext(BottomTabBarHeightContext) !== undefined;
+  const inTabs = useTabBarVisible();
   const ownsBottomEdge = !footer && !inTabs;
   return (
     <KeyboardAvoidingView
@@ -99,10 +99,12 @@ interface FooterProps {
 /** Bottom action area pinned below the scrolling content. */
 export function Footer({ children, bordered = true, gap = 'sm' }: FooterProps) {
   const insets = useSafeAreaInsets();
+  // Above a tab bar, the tab bar already clears the home indicator.
+  const inTabs = useTabBarVisible();
   return (
     <View
       className={`items-center bg-background px-page-x pt-md ${bordered ? 'border-t border-border' : ''} ${gap === 'md' ? 'gap-md' : 'gap-sm'}`}
-      style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+      style={{ paddingBottom: inTabs ? 16 : Math.max(insets.bottom, 16) }}
     >
       {children}
     </View>

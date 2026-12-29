@@ -51,10 +51,14 @@ Checked in the web build in mock mode (headless Chrome, 390 × 844), plus databa
 | Wrong password shows an inline error; correct login returns to Home | ✓ |
 | Sign-up validation, account creation, empty "My bookings" | ✓ |
 | My bookings: upcoming and past split; new booking appears after booking | ✓ |
+| Signed-in customer tabs (Home, Bookings, Settings); guests see Home without a tab bar | ✓ |
+| Home bell shows an unread dot; Notifications lists updates and clears the dot | ✓ |
+| Settings shows account and salon details; Log out returns to the guest Home | ✓ Admins also get a "Salon admin" link there |
 | Booking details prefilled from the account (name, phone) | ✓ |
 | Apple sign-in (mock demo account) | ✓ The real Apple and Google flows are ○ untested; they need provider credentials in Supabase. |
 | Customer account opening admin gets the admin login; the customer's details are refused there; the admin still gets in | ✓ |
 | Database: profiles from sign-up metadata, bookings linked to accounts, own-bookings-only listing and cancel, guest and non-admin denials (61 checks) | ✓ |
+| Database: notification trigger (booked, confirmed, completed, cancelled; none for self-cancel), own-notifications-only listing and mark read (70 checks in total) | ✓ |
 | Password reset email and the new-password screen | ○ Needs a real Supabase project and email |
 | Email confirmation link | ○ Same |
 | "Continue as guest" remembered across launches | ○ Uses SecureStore, which web does not have; check on a device |

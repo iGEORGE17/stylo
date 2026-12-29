@@ -28,6 +28,7 @@ export function useUpdateAppointmentStatus() {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.allAppointments }),
         queryClient.invalidateQueries({ queryKey: queryKeys.allAvailability }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.allMyNotifications }),
       ]);
     },
   });
