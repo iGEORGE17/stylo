@@ -1,6 +1,6 @@
-# STUDIO
+# Stylo
 
-Appointment booking for a single unisex salon. Customers book, look up and cancel appointments without an account; the salon admin signs in to manage bookings, services, opening hours and blocked times.
+Appointment booking for a single unisex salon. Customers sign in to book, and can see and cancel their bookings in the app (a booking can also be looked up by reference and phone number); the salon admin signs in to manage bookings, services, opening hours and blocked times.
 
 The UI follows the Google Stitch project "STUDIO Salon Booking App" (`14838181630482622717`). See [docs/stitch-screen-inventory.md](docs/stitch-screen-inventory.md).
 
@@ -21,9 +21,10 @@ The app runs in **mock mode** by default: no Supabase project, environment varia
 
 | Mock mode | |
 | --- | --- |
-| Admin login | `admin@studiolagos.ng` / `studio-demo` (shown on the login screen in mock mode only) |
+| Admin login | `admin@stylolagos.ng` / `stylo-demo` (shown on the login screen in mock mode only) |
+| Customer login | `amaka.nwosu@gmail.com` / `stylo-demo`, who has two bookings. Apple and Google sign in as demo accounts in mock mode. |
 | Booking lookup | Reference `ST-7KQ4MX`, phone `803 456 7890` |
-| Open the admin area | Long-press the STUDIO logo on the home screen, or open the `stylo://admin` deep link |
+| Open the admin area | Long-press the Stylo logo on the home screen, or open the `stylo://admin` deep link |
 
 ## Scripts
 
@@ -50,10 +51,13 @@ The app runs in **mock mode** by default: no Supabase project, environment varia
    ```bash
    EXPO_PUBLIC_DATA_SOURCE=supabase
    EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable or anon key>
+   EXPO_PUBLIC_SUPABASE_KEY=<publishable key, sb_publishable_…>
    ```
 
-4. Restart the dev server. Settings → Account shows which data source is active.
+4. Run the other migrations in order too: [`20261228120000_customer_accounts.sql`](supabase/migrations/20261228120000_customer_accounts.sql) (customer accounts) and [`20261228140000_require_sign_in_to_book.sql`](supabase/migrations/20261228140000_require_sign_in_to_book.sql) (booking requires sign-in).
+5. In **Authentication → URL Configuration**, add the redirect URLs `stylo://**` and, for Expo Go, `exp://**`.
+6. For Apple and Google sign-in, enable each provider under **Authentication → Sign In / Providers** and enter its credentials: an Apple Services ID and key, and a Google OAuth web client ID and secret. Until then those buttons show an error.
+7. Restart the dev server. Settings → Account shows which data source is active.
 
 Only the public key goes in the app. Never put the service-role key in an `EXPO_PUBLIC_` variable. Admin sessions are stored with `expo-secure-store`.
 
