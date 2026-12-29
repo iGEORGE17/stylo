@@ -53,7 +53,8 @@ Checked in the web build in mock mode (headless Chrome, 390 × 844), plus databa
 | My bookings: upcoming and past split; new booking appears after booking | ✓ |
 | Signed-in customer tabs (Home, Bookings, Settings); guests see Home without a tab bar | ✓ |
 | Home bell shows an unread dot; Notifications lists updates and clears the dot | ✓ |
-| Settings shows account and salon details; Log out returns to the guest Home | ✓ Admins also get a "Salon admin" link there |
+| Settings shows account and salon details; Log out returns to the guest Home | ✓ |
+| Admin signing in on the customer Login, or opening the app already signed in, lands on the admin tabs; admin Log out returns to the customer side | ✓ |
 | Booking details prefilled from the account (name, phone) | ✓ |
 | Apple sign-in (mock demo account) | ✓ The real Apple and Google flows are ○ untested; they need provider credentials in Supabase. |
 | Customer account opening admin gets the admin login; the customer's details are refused there; the admin still gets in | ✓ |

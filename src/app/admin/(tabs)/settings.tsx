@@ -20,6 +20,12 @@ export default function SettingsScreen() {
   const router = useRouter();
   const session = useAuthStore((state) => state.session);
   const signOut = useSignOut();
+  // Back to the customer side once signed out. Not an onSuccess callback: this screen unmounts first.
+  const logOut = () =>
+    signOut.mutateAsync().then(
+      () => router.replace('/'),
+      () => undefined, // shown below from signOut.error
+    );
 
   return (
     <Screen contentClassName="gap-lg px-page-x pb-lg pt-md">
@@ -67,7 +73,7 @@ export default function SettingsScreen() {
           {getErrorMessage(signOut.error)}
         </AppText>
       )}
-      <Button label="Log out" variant="secondary" loading={signOut.isPending} onPress={() => signOut.mutate()} />
+      <Button label="Log out" variant="secondary" loading={signOut.isPending} onPress={logOut} />
     </Screen>
   );
 }

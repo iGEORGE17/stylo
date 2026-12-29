@@ -44,6 +44,7 @@ export default function RootLayout() {
   const fontsReady = fontsLoaded || fontError !== null;
   const startupReady = useAuthStore((state) => state.status !== 'loading' && state.welcomeDone !== null);
   const signedIn = useAuthStore((state) => state.session !== null);
+  const isAdmin = useAuthStore((state) => state.session?.isAdmin === true);
   const [minimumElapsed, setMinimumElapsed] = useState(false);
 
   useEffect(() => {
@@ -63,17 +64,23 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       {startupReady && minimumElapsed ? (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="sign-in" />
-            <Stack.Screen name="sign-up" />
+          {/* The admin's app is the admin tabs; everyone else gets the customer side. */}
+          <Stack.Protected guard={!isAdmin} redirectTo="admin">
+            <Stack.Screen name="(customer)" />
+            <Stack.Screen name="find-appointment" />
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="sign-in" />
+              <Stack.Screen name="sign-up" />
+            </Stack.Protected>
+            {/* Booking needs an account; guests can still browse services and look up a booking. */}
+            <Stack.Protected guard={signedIn} redirectTo="sign-in">
+              <Stack.Screen name="notifications" />
+              <Stack.Screen name="book/schedule" />
+              <Stack.Screen name="book/details" />
+              <Stack.Screen name="book/success" />
+            </Stack.Protected>
           </Stack.Protected>
-          {/* Booking needs an account; guests can still browse services and look up a booking. */}
-          <Stack.Protected guard={signedIn} redirectTo="sign-in">
-            <Stack.Screen name="notifications" />
-            <Stack.Screen name="book/schedule" />
-            <Stack.Screen name="book/details" />
-            <Stack.Screen name="book/success" />
-          </Stack.Protected>
+          <Stack.Screen name="admin" />
         </Stack>
       ) : (
         <StartupSplash />

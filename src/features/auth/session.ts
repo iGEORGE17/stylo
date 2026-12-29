@@ -46,14 +46,11 @@ export function useFinishWelcome() {
   };
 }
 
-/** After any customer-side sign-in: remember the device has been welcomed, and send admins to the dashboard. */
+/** After any customer-side sign-in: remember the device has been welcomed. Admins are routed to their tabs by the root layout. */
 function useAfterSignIn() {
   const finishWelcome = useFinishWelcome();
-  const setOpenAdminAfterSignIn = useAuthStore((state) => state.setOpenAdminAfterSignIn);
   return (session: AuthSession | null) => {
-    if (!session) return;
-    finishWelcome();
-    if (session.isAdmin) setOpenAdminAfterSignIn(true);
+    if (session) finishWelcome();
   };
 }
 

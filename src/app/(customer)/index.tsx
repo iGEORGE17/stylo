@@ -1,4 +1,4 @@
-import { Bell, Calendar, LayoutDashboard, Scissors } from 'lucide-react-native';
+import { Bell, Calendar, Scissors } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Image, Pressable, View, type ScrollViewInstance } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
@@ -47,23 +47,12 @@ export default function HomeScreen() {
     router.push('/sign-in');
   };
 
-  const isAdmin = useAuthStore((state) => state.session?.isAdmin === true);
-  const openAdminAfterSignIn = useAuthStore((state) => state.openAdminAfterSignIn);
-  const setOpenAdminAfterSignIn = useAuthStore((state) => state.setOpenAdminAfterSignIn);
-
-  // Returning here signed in (sign-in, sign-up or an email link): resume a booking that was started,
-  // otherwise take an admin straight to the dashboard.
+  // Returning here signed in (sign-in, sign-up or an email link): resume a booking that was started.
   useEffect(() => {
-    if (!signedIn) return;
-    if (resumeAfterSignIn) {
-      setResumeAfterSignIn(false);
-      setOpenAdminAfterSignIn(false);
-      router.navigate('/book/schedule');
-    } else if (openAdminAfterSignIn && isAdmin) {
-      setOpenAdminAfterSignIn(false);
-      router.push('/admin');
-    }
-  }, [signedIn, isAdmin, resumeAfterSignIn, openAdminAfterSignIn, setResumeAfterSignIn, setOpenAdminAfterSignIn, router]);
+    if (!signedIn || !resumeAfterSignIn) return;
+    setResumeAfterSignIn(false);
+    router.navigate('/book/schedule');
+  }, [signedIn, resumeAfterSignIn, setResumeAfterSignIn, router]);
 
   const startBooking = (serviceId: string) => {
     selectService(serviceId);
@@ -108,9 +97,6 @@ export default function HomeScreen() {
             </View>
           </Pressable>
           <View className="flex-row gap-sm">
-            {isAdmin && (
-              <IconButton icon={LayoutDashboard} accessibilityLabel="Salon admin" onPress={() => router.push('/admin')} />
-            )}
             {signedIn ? (
               <IconButton
                 icon={Bell}

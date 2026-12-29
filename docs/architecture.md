@@ -18,7 +18,7 @@ Zustand (src/stores): in-progress booking and auth session only
 
 | Route | Screen |
 | --- | --- |
-| `/` (customer tabs: Home, Bookings, Settings) | Home: services list. Signed-in customers get a tab bar with `/my-bookings` and `/settings` (account details, Log out, admin link for admins); guests see Home alone. |
+| `/` (customer tabs: Home, Bookings, Settings) | Home: services list. Signed-in customers get a tab bar with `/my-bookings` and `/settings` (account details, Log out); guests see Home alone. Not available to the admin: the root layout guards the customer side with `!isAdmin` and redirects to `/admin`. |
 | `/book/schedule` → `/book/details` → `/book/success` | Booking steps. Success replaces the stack, so back goes home. |
 | `/find-appointment` | Guest lookup and cancellation |
 | `/sign-in`, `/sign-up` | Customer login and sign-up. Only reachable while signed out; shown on first launch until the customer signs in or picks "Continue as guest" (remembered on the device). |
@@ -26,7 +26,7 @@ Zustand (src/stores): in-progress booking and auth session only
 | `/my-bookings`, `/settings` | Customer tabs, only present while signed in (`Tabs.Protected`) |
 | `/notifications` | In-app updates about the customer's bookings (the bell on Home). Only reachable while signed in. Opening it marks everything read. |
 | `/admin/login` | Reachable unless the session is an admin; customer accounts are refused (`Stack.Protected`) |
-| `/admin` (tabs: Bookings, Services, Hours, Settings) | Only reachable while signed in. Admin deep links redirect to login. |
+| `/admin` (tabs: Bookings, Services, Hours, Settings) | The admin's app: an admin who signs in anywhere, or opens the app signed in, lands here. Others get the admin login. Logging out returns to the customer side. |
 | `/admin/appointments/[id]`, `/admin/services/[id]`, `/admin/blocked` | Admin detail screens |
 
 The route guard is a convenience. Authorisation is enforced by row-level security and `is_admin()` in the database, and by `requireAdmin()` in the mock.

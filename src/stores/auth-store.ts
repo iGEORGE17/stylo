@@ -9,9 +9,6 @@ interface AuthState {
   session: AuthSession | null;
   /** Whether this device has passed the sign-in screen once (signed in or chose "Continue as guest"). */
   welcomeDone: boolean | null;
-  /** Set when an admin signs in, so Home forwards them to the dashboard once. */
-  openAdminAfterSignIn: boolean;
-  setOpenAdminAfterSignIn: (open: boolean) => void;
   setSession: (session: AuthSession | null) => void;
   setWelcomeDone: (done: boolean) => void;
 }
@@ -21,8 +18,6 @@ export const useAuthStore = create<AuthState>()((set) => ({
   status: 'loading',
   session: null,
   welcomeDone: null,
-  openAdminAfterSignIn: false,
-  setOpenAdminAfterSignIn: (openAdminAfterSignIn) => set({ openAdminAfterSignIn }),
   setSession: (session) => set({ session, status: session ? 'signed-in' : 'signed-out' }),
   setWelcomeDone: (welcomeDone) => set({ welcomeDone }),
 }));
