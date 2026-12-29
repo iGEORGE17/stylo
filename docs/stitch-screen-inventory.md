@@ -46,7 +46,7 @@ These are minimal additions for states or flows the designs do not cover.
 | Addition | Why |
 | --- | --- |
 | Admin **Settings** tab screen | The tab bar includes Settings, but no screen was designed. It uses the existing card, row and button patterns: salon details, a link to blocked times, account details and log out. |
-| Admin entry: long-press the logo, or `stylo://admin` | There is no visible admin entry in the customer design. |
+| Admin entry: a dashboard button on Home (admin accounts only), admins sent to the dashboard after signing in, plus long-press on the logo or `stylo://admin` | There is no visible admin entry in the customer design. |
 | Splash artwork as an image | The brand block was rendered from the Stitch HTML to `assets/images/splash/brand.png` (3×) so the native splash and the in-app splash are identical. Expo Go shows the app icon instead of the native splash, so the in-app one is what you see there. |
 | Splash shown for at least 0.9 s | Avoids the tagline flashing for a frame when start-up is instant. |
 | Login back button only when there is a previous screen | On first launch Login is the first screen, so there is nothing to go back to. |

@@ -1,4 +1,4 @@
-import { Calendar, Scissors } from 'lucide-react-native';
+import { Calendar, LayoutDashboard, Scissors } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Image, Pressable, View, type ScrollViewInstance } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
@@ -46,12 +46,23 @@ export default function HomeScreen() {
     router.push('/sign-in');
   };
 
-  // Returning here signed in (sign-in, sign-up or an email link) resumes the booking that was started.
+  const isAdmin = useAuthStore((state) => state.session?.isAdmin === true);
+  const openAdminAfterSignIn = useAuthStore((state) => state.openAdminAfterSignIn);
+  const setOpenAdminAfterSignIn = useAuthStore((state) => state.setOpenAdminAfterSignIn);
+
+  // Returning here signed in (sign-in, sign-up or an email link): resume a booking that was started,
+  // otherwise take an admin straight to the dashboard.
   useEffect(() => {
-    if (!signedIn || !resumeAfterSignIn) return;
-    setResumeAfterSignIn(false);
-    router.navigate('/book/schedule');
-  }, [signedIn, resumeAfterSignIn, setResumeAfterSignIn, router]);
+    if (!signedIn) return;
+    if (resumeAfterSignIn) {
+      setResumeAfterSignIn(false);
+      setOpenAdminAfterSignIn(false);
+      router.navigate('/book/schedule');
+    } else if (openAdminAfterSignIn && isAdmin) {
+      setOpenAdminAfterSignIn(false);
+      router.push('/admin');
+    }
+  }, [signedIn, isAdmin, resumeAfterSignIn, openAdminAfterSignIn, setResumeAfterSignIn, setOpenAdminAfterSignIn, router]);
 
   const startBooking = (serviceId: string) => {
     selectService(serviceId);
@@ -95,11 +106,16 @@ export default function HomeScreen() {
               </AppText>
             </View>
           </Pressable>
-          <IconButton
-            icon={Calendar}
-            accessibilityLabel={signedIn ? 'My bookings' : 'Find my appointment'}
-            onPress={openBookings}
-          />
+          <View className="flex-row gap-sm">
+            {isAdmin && (
+              <IconButton icon={LayoutDashboard} accessibilityLabel="Salon admin" onPress={() => router.push('/admin')} />
+            )}
+            <IconButton
+              icon={Calendar}
+              accessibilityLabel={signedIn ? 'My bookings' : 'Find my appointment'}
+              onPress={openBookings}
+            />
+          </View>
         </View>
       }
       footer={

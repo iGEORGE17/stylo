@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { repositories } from '@/data';
 import { AppError } from '@/data/errors';
 import { loadWelcomeDone, saveWelcomeDone } from '@/lib/preferences';
 import { queryKeys } from '@/lib/query-keys';
 import { useAuthStore } from '@/stores/auth-store';
-import type { SignUpInput, SocialProvider } from '@/types/domain';
+import type { AuthSession, SignUpInput, SocialProvider } from '@/types/domain';
 
 /** Loads the stored session and device flags once, then keeps the auth store in sync with the backend. */
 export function useAuthSessionSync() {
@@ -20,9 +21,18 @@ export function useAuthSessionSync() {
       .catch(() => active && setSession(null));
     loadWelcomeDone().then((done) => active && setWelcomeDone(done));
     const unsubscribe = repositories.auth.onSessionChange(setSession);
+    // Re-read admin rights and the profile when the app returns, so a promotion applies without signing out.
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      repositories.auth
+        .getSession()
+        .then((session) => active && setSession(session))
+        .catch(() => undefined);
+    });
     return () => {
       active = false;
       unsubscribe();
+      appState.remove();
     };
   }, [setSession, setWelcomeDone]);
 }
@@ -36,12 +46,23 @@ export function useFinishWelcome() {
   };
 }
 
-export function useSignIn() {
+/** After any customer-side sign-in: remember the device has been welcomed, and send admins to the dashboard. */
+function useAfterSignIn() {
   const finishWelcome = useFinishWelcome();
+  const setOpenAdminAfterSignIn = useAuthStore((state) => state.setOpenAdminAfterSignIn);
+  return (session: AuthSession | null) => {
+    if (!session) return;
+    finishWelcome();
+    if (session.isAdmin) setOpenAdminAfterSignIn(true);
+  };
+}
+
+export function useSignIn() {
+  const afterSignIn = useAfterSignIn();
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
       repositories.auth.signIn(email, password),
-    onSuccess: finishWelcome,
+    onSuccess: afterSignIn,
   });
 }
 
@@ -68,12 +89,10 @@ export function useSignUp() {
 }
 
 export function useSocialSignIn() {
-  const finishWelcome = useFinishWelcome();
+  const afterSignIn = useAfterSignIn();
   return useMutation({
     mutationFn: (provider: SocialProvider) => repositories.auth.signInWithProvider(provider),
-    onSuccess: (session) => {
-      if (session) finishWelcome();
-    },
+    onSuccess: afterSignIn,
   });
 }
 
